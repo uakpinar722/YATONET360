@@ -1127,7 +1127,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // U2-020 (K37): Keşif aşamasında sıradaki iş firmadaysa (keşif iş emri yanıt bekliyor ya da paket gelmedi) "Şu an beklenen" satırı bunu yazar.
     // Y-05 (K38): keşifsiz teklif izninde firmanın kabul adımı yoktur (beklenen doğrudan firmanın raporu ve teklifi) ve dosya Teklif aşamasına geçmiş olsa da firma paketini göndermediyse beklenen firmadır.
     const knBekleyen = !kapali && (d.asama === 'Keşif' || (d.asama === 'Teklif' && d.kesifsiz_teklif_izni)) ? ((await b.db.query(`SELECT CASE WHEN e.statu = 'Kabul Bekliyor' AND $2::boolean IS NOT TRUE THEN 'yanit' ELSE 'rapor' END d FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'KN' AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif') AND NOT EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.is_emri_ref = e.kimlik AND p.durum IN ('Kontrolde', 'Onaylandı')) ORDER BY e.olusturma_zamani DESC LIMIT 1`, [d.kimlik, Boolean(d.kesifsiz_teklif_izni)])).rows[0]?.d ?? null) : null;
-    return { ...d, elleAsama, kapiEngeli, kesifEngeli, knBekleyen, durdurulanIsler, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+    // KŞF-Z1 (CEO 02.01.2027, karar 117): keşifsiz izin ekranında, dosyada açık keşif iş emri (keşif firması) yoksa tek alanla firma seçilir.
+    const kesifFirmasiGerekir = Boolean(kesifEngeli) && !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu NOT IN ('İptal', 'Yerine Geçti', 'Reddedildi') LIMIT 1`, [d.kimlik])).rowCount;
+    return { ...d, elleAsama, kapiEngeli, kesifEngeli, kesifFirmasiGerekir, knBekleyen, durdurulanIsler, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
       // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
       yetki: { kesifsizIzin: Boolean(kesifEngeli) && Boolean(await kesifsizIzinRolu(b.db, o.kullanici)) /* karar 114 */, dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && e.rol === 'Operasyon Müdürü') /* F3-K3 A */, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });
@@ -1150,8 +1152,15 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   });
   // SDL-K17, SDL-K10: Dosyayı Aç formunda isteğe bağlı keşif firması. Program ihbar metninden olası branşları önerir ve yatın bulunduğu yerin bölgesinde
   // (ya da ulusal kapsamda) bu branşlarda yetkin onaylı çözüm ortaklarını listeler. Ayrıntılı uygunluk denetimi iş emri çıkarken yapılır; takılırsa görev Teknik Müdüre düşer.
-  s.get('/ihbar/:id/kesif-adaylari', { preHandler: ihbarciVeyaKartSahibi(b, ACILIS_KARTI) }, async (i) => {
-    const { id } = i.params as { id: string };
+  s.get('/ihbar/:id/kesif-adaylari', { preHandler: ihbarciVeyaKartSahibi(b, ACILIS_KARTI) }, async (i) => kesifAdaylari((i.params as { id: string }).id));
+  // KŞF-Z1 (CEO 02.01.2027): keşifsiz teklif izninde keşif firması yoksa izin ekranı aynı aday listesini (öneri başta) dosyadan alır; yalnız izin verebilen (karar 114) görür.
+  s.get('/dosya/:id/kesif-adaylari', oturumlu, async (i, y) => {
+    const { id } = i.params as { id: string }; const d = await dosyaGetir(id, i.oturum!.kullanici);
+    if (!d) return yok(y);
+    if (!(await kesifsizIzinRolu(b.db, i.oturum!.kullanici))) return y.code(403).send({ hata: KESIFSIZ_IZIN_NOTU });
+    return kesifAdaylari(d.talep_ref);
+  });
+  async function kesifAdaylari(id: string) {
     const t = (await b.db.query(`SELECT ihtiyac_tanimi, ozgun_bildirim, yat_mevcut_konumu FROM talep WHERE kimlik = $1`, [id])).rows[0] ?? {};
     const l = (await b.db.query(`SELECT deger kod, regexp_replace(coalesce(aciklama, deger), ' \(Grup [A-Z]\)$', '') ad FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' ORDER BY sira, deger`)).rows as { kod: string; ad: string }[];
     const oneri = (await import('./brans_onerisi.js')).bransOner([t.ihtiyac_tanimi, t.ozgun_bildirim], l);
@@ -1168,7 +1177,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!tek.size) for (const x of (await b.db.query(`SELECT u.kimlik, u.ticari_unvan FROM kurulus u WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') ORDER BY (SELECT max(e.olusturma_zamani) FROM is_emri e WHERE e.kurulus_ref = u.kimlik AND e.is_emri_turu = 'KN') DESC NULLS LAST, u.ticari_unvan LIMIT 50`)).rows) tek.set(x.kimlik, { kimlik: x.kimlik, ticari_unvan: x.ticari_unvan, branslar: [], bolge: false }); // K32: en son keşif yapan firma başta (form ilk adayı önerir)
     const ad = (k: string) => l.find((x) => x.kod === k)?.ad ?? k;
     return { oneri: oneri.map(ad), firmalar: [...tek.values()].map((x, sira) => ({ ...x, sira, branslar: x.branslar.map(ad) })).sort((a, c) => Number(c.bolge) - Number(a.bolge) || c.branslar.length - a.branslar.length || a.sira - c.sira || a.ticari_unvan.localeCompare(c.ticari_unvan, 'tr')).map(({ sira: _s, ...x }) => x) };
-  });
+  }
   /** YG-047, YG-146, YG-1535: rol sahipleri kapasite yüküne göre sıralı (dosya ve ihbar ekranındaki ekip formu ortak). */
   const ekipAdaylari = async (rol: string, yd: boolean) => {
     const t = EKIP[rol]!;
@@ -1417,7 +1426,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   // Karar 114 (CEO 01.01.2027, KŞF-1 istisnası): keşif yapılmadan teklif hazırlanması gerekiyorsa Operasyon Müdürü (vekili, ikizi) veya Teknik Müdür gerekçeyle
   // tek tıkla izin verir; ayrı onay kartı açılmaz. İzin dosyaya ve denetim izine yazılır; ardından dosya Keşif aşamasındaysa Teklif aşamasına geçirilir (diğer kapılar aynen).
   s.post('/dosya/:id/kesifsiz-teklif-izni', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { gerekce?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { gerekce?: string; firma?: string };
     const d = await dosyaGetir(id, o.kullanici);
     if (!d) return yok(y);
     const rol = await kesifsizIzinRolu(b.db, o.kullanici);
@@ -1426,6 +1435,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (gerekce.length < 5) return y.code(400).send({ hata: 'Keşifsiz teklif izninin gerekçesini yazınız.' });
     if (d.statu !== 'Aktif') return y.code(409).send({ hata: 'İzin yalnız Aktif dosyada verilir.' });
     if (!(await kesifTamamEngeli(b.db, id))) return y.code(409).send({ hata: 'Bu dosyada teklif için keşif engeli bulunmuyor; izin gerekmez.' });
+    // KŞF-Z1 (CEO 02.01.2027, karar 117): açık keşif iş emri (keşif firması) yoksa teklif isteğinin gideceği firma izin ekranında seçilir (tek alan); seçilmeden izin verilmez.
+    const firmaGerekir = !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu NOT IN ('İptal', 'Yerine Geçti', 'Reddedildi') LIMIT 1`, [id])).rowCount;
+    if (firmaGerekir && (!g.firma || !UUID.test(g.firma))) return y.code(400).send({ hata: 'Dosyada keşif firması bulunmuyor; teklif isteğinin gideceği firmayı seçiniz.', eksik: ['Firma'] });
     const izin = { veren: o.kullanici, rol, zaman: new Date().toISOString(), gerekce: gerekce.slice(0, 1000) };
     const c = await b.db.connect();
     let asamaEngeli: string | null = null;
@@ -1433,6 +1445,20 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await dosyaAlanYaz(c, id, { kesifsiz_teklif_izni: JSON.stringify(izin) });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşifsiz Teklif İzni Verildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol }, gerekce: izin.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      let yeniIe: string | null = null;
+      if (firmaGerekir) {
+        // KŞF-Z1: keşif iş emri (mali limit 0) dosyanın Teknik Müdürü adına bütün iş emri denetimleriyle açılır ve seçilen firmaya gider (SDL-K10 ile aynı yol); firma keşif
+        // yapmadan Teknik Rapor ve Fiyat Teklifini gönderir (U2-008). Teknik Müdür yoksa ya da denetim tutmazsa izin kaydedilmez, neden yazılır.
+        const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [id])).rows[0]?.kullanici_ref as string | undefined;
+        if (!tm) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Dosyada Teknik Müdür atanmamış; teklif isteği firmaya gönderilemedi.' }); }
+        const t = (await c.query(`SELECT d.konum, t.ihtiyac_tanimi FROM dosya d LEFT JOIN talep t ON t.kimlik = d.talep_ref WHERE d.kimlik = $1`, [id])).rows[0];
+        const r = await (await import('./firma.js')).isEmriIcCagri(c, tm, id, { tur: 'KN', firma: g.firma, yer: String(t?.konum ?? '').trim() || 'Yatın bulunduğu yer', kapsam: ((await import('./belge_uret.js')).olayOzeti(t?.ihtiyac_tanimi) ?? '').trim() || 'Hasar keşfi', bedel: 0, secimGerekcesi: `Keşifsiz teklif izninde ${rol} seçti (KŞF-Z1)` });
+        if (r.kod !== 200) { await c.query('ROLLBACK'); return y.code(r.kod === 403 ? 409 : r.kod).send({ hata: String(r.govde.hata ?? 'Teklif isteği firmaya gönderilemedi.') }); }
+        yeniIe = String(r.govde.kimlik ?? '') || null;
+        await dosyaAlanYaz(c, id, { kesif_firma_ref: g.firma });
+        await (await import('./is_motoru.js')).kartlariKapat(c, { tur: 'Keşif Talebi Hazır', nesne: id, durum: ['Bekliyor'] });
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşifsiz Teklif İsteği Firmaya Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { isEmri: r.govde.isEmriNo ?? null, firma: g.firma }, gerekce: 'KŞF-Z1: dosyada keşif firması yoktu; izin ekranında seçildi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      }
       if (d.asama === 'Keşif') asamaEngeli = await asamaKendiliginden(c, id, 'Teklif', `Keşifsiz teklif izni (${rol}): ${izin.gerekce}`, o.kullanici);
       // U2-007, U2-008 (K37): keşif yapılmayacağından Keşfi Planla ve Keşif Planı Onayı işleri izin anında kapanır. Sıradaki iş firmanındır: keşif iş emri açıksa firmaya
       // keşif tarihi ve iş emri kabulü istenmeden yalnız Teknik Rapor ve Fiyat Teklifi gönderme adımı bildirilir (gönderim iş emrinin kabulü sayılır, teklif_kesif.ts).
@@ -1440,6 +1466,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await (await import('./is_motoru.js')).kartlariKapat(c, { tur: 'Keşif Planı Onayı', nesne: id, durum: ['Bekliyor'] });
       for (const e of (await c.query(`SELECT e.kimlik, e.is_emri_no, e.statu FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'KN' AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif')
           AND NOT EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.is_emri_ref = e.kimlik AND p.durum IN ('Kontrolde', 'Onaylandı'))`, [id])).rows) {
+        if (e.kimlik === yeniIe) continue; // KŞF-Z1: yeni iş emrinin bildirimi yayımda keşifsiz metinle gitti (firma.ts yayimla)
         const fk = (await c.query(`SELECT kk.kullanici_ref FROM is_emri x JOIN kurulus_kullanici kk ON kk.kurulus_ref = x.kurulus_ref WHERE x.kimlik = $1`, [e.kimlik])).rows.map((r) => r.kullanici_ref as string);
         if (fk.length) await bildir(c, { olay: `is-emri:${e.kimlik}:kesifsiz`, kullanicilar: fk, baslik: `${e.is_emri_no} · Keşif Yapılmadan Teknik Rapor ve Fiyat Teklifi`, ozet: 'Bu dosyada keşif yapılmadan teklif hazırlanacaktır. Keşif tarihi girmeniz gerekmez; iş emrini açıp Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.', oncelik: 'Yüksek' });
       }

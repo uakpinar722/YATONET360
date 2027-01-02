@@ -583,6 +583,33 @@ describe('U2-008 keşifsiz teklif izni sonrası firma', () => {
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'İş Emri Yanıtı: Kabul' AND gerekce LIKE 'Keşifsiz teklif izni%'`, [h.isEmri])).rowCount).toBe(1);
     expect((await o.sup.query(`SELECT durum FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [h.isEmri])).rows[0].durum).toBe('Kontrolde');
   });
+  it('KŞF-Z1 (CEO 02.01.2027): dosyada keşif firması yoksa izin firma seçilmeden verilmez; firma seçilince teklif isteği o firmaya gider, firma keşifsiz adımı görür', async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { tahrik: 'Dizel' });
+    await o.sup.query(`UPDATE yat SET gecici_kayit = false WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
+    await o.sup.query(`UPDATE dosya SET hizmet_turu = 'Hasar onarımı', statu = 'Aktif', oncelik = 'Normal', asama = 'Keşif', ticari_sorumlu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ts]);
+    await o.sup.query(`UPDATE onay_talebi SET durum = 'Onaylandı' WHERE dosya_ref = $1`, [d.kimlik]);
+    await o.sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `x${Math.random()}`]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN'`, [d.kimlik])).rows[0].n).toBe(0);
+    const oy = await o.gir('oy');
+    const g = (await o.ist('GET', `/api/dosya/${d.kimlik}`, oy)).json(); expect(g.kesifFirmasiGerekir).toBe(true); expect(g.yetki.kesifsizIzin).toBe(true);
+    const ad = await o.ist('GET', `/api/dosya/${d.kimlik}/kesif-adaylari`, oy); expect(ad.statusCode, ad.body).toBe(200);
+    expect(ad.json().firmalar.some((x: { kimlik: string }) => x.kimlik === firma)).toBe(true);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kesif-adaylari`, await o.gir('ds'))).statusCode).toBe(403); // yalnız izin verebilen (karar 114)
+    const u = `/api/dosya/${d.kimlik}/kesifsiz-teklif-izni`;
+    const yok = await o.ist('POST', u, oy, { gerekce: 'Küçük boya hasarı; fotoğrafla net' });
+    expect(yok.statusCode).toBe(400); expect(yok.json().hata).toContain('firmayı seçiniz');
+    expect((await o.sup.query(`SELECT kesifsiz_teklif_izni FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].kesifsiz_teklif_izni).toBeNull();
+    const r = await o.ist('POST', u, oy, { gerekce: 'Küçük boya hasarı; fotoğrafla net', firma });
+    expect(r.statusCode, r.body).toBe(200);
+    const kn = (await o.sup.query(`SELECT kimlik, statu, kurulus_ref, hazirlayan_ref FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN'`, [d.kimlik])).rows;
+    expect(kn).toHaveLength(1); expect(kn[0]).toMatchObject({ statu: 'Kabul Bekliyor', kurulus_ref: firma, hazirlayan_ref: o.K.ty });
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'Keşifsiz Teklif İsteği Firmaya Gönderildi'`, [d.kimlik])).rowCount).toBe(1);
+    const bl = (await o.sup.query(`SELECT baslik FROM bildirim WHERE olay_anahtari = $1`, [`is-emri:${kn[0].kimlik}`])).rows;
+    expect(bl.length).toBeGreaterThan(0); expect(bl.every((x) => String(x.baslik).includes('Keşif Yapılmadan Teknik Rapor ve Fiyat Teklifi'))).toBe(true);
+    const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${kn[0].kimlik}`, firmaC)).json(); expect(fv.kesifsizIzin).toBe(true); expect(fv.kesifTarihiGerekir).toBe(false);
+    expect((await paketGonder(kn[0].kimlik, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }])).statusCode).toBe(200);
+  });
   it('U2-017: paket onayında firmaya tek kabul bildirimi gider (Teklif Sonucu: Seçildi ayrıca gitmez)', async () => {
     const h = await hazir();
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }])).statusCode).toBe(200);

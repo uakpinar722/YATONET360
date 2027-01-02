@@ -210,7 +210,7 @@ export async function bld01Gonder(c: PoolClient, isEmri: string, baglanti: strin
 export const GARANTI_KAYNAKLARI = ['İşçilik', 'Firma Tedariki', 'Üretici', 'Müşteri Tedariki']; // YG-082
 
 async function yayimla(c: PoolClient, e: { kimlik: string; is_emri_no: string; dosya_ref: string; kurulus_ref: string }, simdi = new Date()) {
-  const d = (await c.query(`SELECT d.oncelik, e.is_emri_turu FROM dosya d JOIN is_emri e ON e.kimlik = $2 WHERE d.kimlik = $1`, [e.dosya_ref, e.kimlik])).rows[0];
+  const d = (await c.query(`SELECT d.oncelik, e.is_emri_turu, (d.kesifsiz_teklif_izni IS NOT NULL) kesifsiz FROM dosya d JOIN is_emri e ON e.kimlik = $2 WHERE d.kimlik = $1`, [e.dosya_ref, e.kimlik])).rows[0];
   // YG-326: yanıt sonu Pazar, resmî tatil veya 22:00-08:00 arasına düşerse ilk çalışma günü 12:00'a kayar; Kritikte kaydırma yoktur.
   const { bitisKaydir, tatilGunleri } = await import('./sure.js');
   const son = bitisKaydir(new Date(simdi.getTime() + (YANIT_SAAT[d.oncelik] ?? 24) * 3_600_000), d.oncelik, await tatilGunleri(c), await tatilGunleri(c, true)).bitis;
@@ -222,7 +222,9 @@ async function yayimla(c: PoolClient, e: { kimlik: string; is_emri_no: string; d
   const saat = Math.max(1, Math.round((son.getTime() - simdi.getTime()) / 3_600_000)); const TUR: Record<string, string> = { KN: 'Keşif', AC: 'Acil Tedbir', ON: 'Onarım', EK: 'Ek İş', GR: 'Garanti', PH: 'Planlı Hizmet' };
   const bld78 = await (await import('./metin.js')).metinGetir(c, 'BLD-78', 'tr', { 'İş Emri No': e.is_emri_no, tür: TUR[d.is_emri_turu] ?? d.is_emri_turu, süre: `${saat} saat`, 'bağlantı': portalAdresi }); // YG-1505
   const ozet = `${bld78} Kabul son zamanı: ${son.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}.${d.is_emri_turu === 'KN' ? ` Teknik Rapor ve Fiyat Teklifi süresi: kabulden itibaren ${rs} saat.` : ''}`; // Y-06 (K38): rapor ve teklif süresi yalnız keşif iş emrinde yazılır (onarım iş emrinde anlamsızdı)
-  await bildir(c, { olay: `is-emri:${e.kimlik}`, kullanicilar: kisiler, baslik: `Yeni İş Emri: ${e.is_emri_no}`, ozet, oncelik: d.oncelik, eposta: true, sms: true }, simdi); // YG-328
+  // KŞF-Z1 (CEO 02.01.2027): keşifsiz izinli dosyada keşif iş emri kabul ve keşif tarihi istemez; firmaya yalnız Teknik Rapor ve Fiyat Teklifi ricası gider (U2-008 metni).
+  const ks = d.is_emri_turu === 'KN' && d.kesifsiz;
+  await bildir(c, { olay: `is-emri:${e.kimlik}`, kullanicilar: kisiler, baslik: ks ? `${e.is_emri_no} · Keşif Yapılmadan Teknik Rapor ve Fiyat Teklifi` : `Yeni İş Emri: ${e.is_emri_no}`, ozet: ks ? 'Bu dosyada keşif yapılmadan teklif hazırlanacaktır. Keşif tarihi girmeniz ve iş emrini ayrıca kabul etmeniz gerekmez; iş emrini açıp Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.' : ozet, oncelik: d.oncelik, eposta: true, sms: true }, simdi); // YG-328
   // YG-665: iş emri PDF'i firmanın kurumsal adresine ekli gider; fiyat içermez.
   const ep = (await c.query(`SELECT kurumsal_eposta FROM kurulus WHERE kimlik = $1`, [e.kurulus_ref])).rows[0]?.kurumsal_eposta as string | null;
   await belgeUret(c, { tur: 'İş Emri', nesne: e.kimlik, dosya: e.dosya_ref, gonder: ep ? { olay: `is-emri-pdf:${e.kimlik}`, eposta: ep, konu: `Yeni İş Emri: ${e.is_emri_no}`, metin: `Yeni İş Emri: ${e.is_emri_no}`, acil: true } : undefined });

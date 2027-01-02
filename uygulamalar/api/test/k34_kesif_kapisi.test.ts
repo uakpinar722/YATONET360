@@ -55,6 +55,9 @@ describe('KŞF-1: keşif yapmadan teklif olmaz', () => {
       const d = await o.dosyaAc(); await mfEkle(d.kimlik);
       await o.sup.query(`UPDATE dosya SET hizmet_turu = 'Hasar onarımı', asama = 'Keşif', statu = 'Aktif', oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik]);
       for (const k of kisiler) await o.sup.query(`INSERT INTO dosya_ek_yetki (dosya_ref, kullanici_ref, gerekce, bitis, talep_eden_ref, durum) VALUES ($1, $2, 'Test', now() + interval '1 day', $2, 'Aktif')`, [d.kimlik, o.K[k]]);
+      // KŞF-Z1 (CEO 02.01.2027): bu test keşif firması seçilmiş (keşif iş emri firmaya gitmiş) dosyada izni sınar; firma yoksa izin ekranında firma seçilir (kesif_paketi.test.ts).
+      const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı',$3) RETURNING kimlik`, [`S-KZ${Date.now()}${Math.random()}`, `Keşif Firması ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO is_emri (dosya_ref, kurulus_ref, is_emri_no, is_emri_turu, uygulama_yeri, kapsam, hazirlayan_ref, statu) VALUES ($1,$2,$3,'KN','Marina','Keşif',$4,'Kabul Bekliyor')`, [d.kimlik, f, `${d.dosyaNo}-KN01`, o.K.ds]);
       return d;
     };
     const d = await hazirla(['opm', 'tm']);
