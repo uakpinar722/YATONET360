@@ -13,6 +13,8 @@ import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
+/** RHB-3 (karar 128): GENEL-KURUL uyum takvim görevinin adı. */
+export const GENEL_KURUL = 'Olağan genel kurul (GENEL-KURUL; hesap dönemi sonundan itibaren 3 ay içinde, 31 Mart)';
 const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const MFM = 'Muhasebe ve Finans Uzmanı';
 /** Matristeki "Muhasebe hizmeti" dış taraftır; içeride Muhasebe ve Finans Uzmanı izler. */
 const rolEsle = (r: string | null) => !r ? HUD : r.startsWith('Muhasebe hizmeti') ? MFM : r;
@@ -226,6 +228,9 @@ export async function uyumIsle(db: Pool, simdi = new Date()): Promise<number> {
   const T = async (ad: string, rol: string, dogrulayan: string, kanit: string, gun: number) => { if (await birKez(db, 'uyum_takvim', `${ad}:${donem}`)) n += await gorevAc(db, { mum: null, ad, nesneTuru: 'Takvim', nesne: donem, son: new Date(Date.UTC(yil, ay, gun)), sorumlu: rol, dogrulayan, kanit }); };
   await T('Aylık muhtasar beyanname', MFM, 'Ticari İşler Direktörü', 'Beyanname ve tahakkuk', 26);
   if (ay === 5 || ay === 9) await T('Oda aidatı', MFM, 'Ticari İşler Direktörü', 'Ödeme belgesi', 28);
+  // RHB-3 (CEO 02.01.2027, karar 128): GENEL-KURUL kartı. Olağan genel kurul hesap dönemi sonundan itibaren 3 ay içinde (TTK 617/1); görev Şubat başında açılır,
+  // son tarih 31 Mart. Hazırlık takvimini ve belgeleri CEO Asistanı derler, CEO doğrular (genel kurulun yapılmasını CEO sağlar). Yıllık Gözden Geçirme (TPL-05) de Mart ayındadır.
+  if (ay === 1) await T(GENEL_KURUL, 'CEO Asistanı', 'CEO', 'Genel kurul kararı ve karar defteri kaydı', new Date(Date.UTC(yil, 2, 0)).getUTCDate() + 31);
   if (ay === 0) { await T('VERBİS eşik kontrolü', HUD, HUD, 'Eşik kontrol notu', 31); await T('Hakem heyeti parasal sınırı kontrolü', HUD, HUD, 'Güncel sınır notu', 31); await verbisDegerlendir(db, yil - 1, simdi); }
   for (const g of (await db.query(`SELECT kimlik, ad, sorumlu_rol, son_tarih::text son FROM uyum_gorevi WHERE durum <> 'Kapalı'`)).rows) {
     const kalan = Math.round((new Date(g.son).getTime() - new Date(bugun).getTime()) / 86_400_000);
