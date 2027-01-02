@@ -414,6 +414,13 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     });
     beklenen(18, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);
     beklenen(18, (await o.sup.query(`SELECT durum FROM uyum_gorevi WHERE nesne_turu = 'Dosya' AND nesne = $1 AND mum_no = 'MUM-009'`, [S.dosya])).rows[0]?.durum === 'Kapalı', 'UYM-1: süresinde kaydedilen fatura MUM-009 görevini kapatmadı');
+    { // UYM-2 (K40, karar 121): MUM-011 KDV/tevkifat görevi ve izleme kartı fatura kaydıyla kendiliğinden kapanır; kontrol (görev kaydı ve iz) durur, kart başlığında dosya numarası yazar
+      const u = (await o.sup.query(`SELECT kimlik, durum, kanit_belge_ref FROM uyum_gorevi WHERE nesne_turu = 'Fatura No' AND nesne = 'GIB2026000000001' AND mum_no = 'MUM-011'`)).rows[0];
+      beklenen(18, u?.durum === 'Kapalı' && Boolean(u?.kanit_belge_ref), 'UYM-2: MUM-011 görevi fatura kaydıyla kapanmadı');
+      const k = (await o.sup.query(`SELECT durum, baslik FROM is_karti WHERE tur = 'Uyum Görevi' AND nesne_kimligi = $1`, [u?.kimlik])).rows[0];
+      const no = (await o.sup.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [S.dosya])).rows[0].dosya_no as string;
+      beklenen(18, k?.durum === 'Tamamlandı' && String(k?.baslik).includes(no), 'UYM-2: izleme kartı kapanmadı ya da başlıkta dosya numarası yok');
+    }
     await lgmAcik(18, 'Fatura ve tahsilat kaydedildi (firmanın sırası)', []);
     // H19. Firma faturasını bildirimdeki tarihle girer; ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanır, eşik altında TİD onayı yoktur (SDL-K16).
     // FTR-Ö1 (karar 124): PDF olmadan gönderilmez; PDF ile gönderilir

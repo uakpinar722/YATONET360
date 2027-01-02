@@ -32,12 +32,19 @@ export async function uyumOlay(db: Db, olay: string, nesneTuru: string, nesne: s
  * tek kart olarak yürür. Uyum görevi kaydı (Uyum Görevleri sayfası, süre, hatırlatma ve iz) aynen açılır; kart özeti yasal son günü yazar, fatura kaydı (PDF) kanıt olur.
  */
 export const FATURA_KARTINDA_IZLENEN = ['MUM-009'];
+/**
+ * UYM-2 (CEO 02.01.2027, karar 121): her fatura kaydında açılan "Hizmet tesliminde KDV hesaplanması; sigorta şirketine göre KDV/tevkifat" (MUM-011) uyum görevi ve
+ * izleme kartı fatura kaydıyla kendiliğinden kapanır; kontrol kaldırılmaz (görev, süre ve iz aynen yazılır). KDV ve tevkifatı fatura kaydında program hesaplar; kanıt fatura PDF'idir.
+ */
+export const FATURA_KAYDIYLA_KAPANAN = ['MUM-011'];
 async function gorevAc(db: Db, g: { mum: string | null; ad: string; nesneTuru: string; nesne: string; son: Date; sorumlu: string; dogrulayan: string; kanit: string }): Promise<number> {
   const r = await db.query(`INSERT INTO uyum_gorevi (mum_no, ad, nesne_turu, nesne, son_tarih, sorumlu_rol, dogrulayan_rol, gerekli_kanit) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING kimlik`, [g.mum, g.ad, g.nesneTuru, g.nesne, G(g.son), g.sorumlu, g.dogrulayan, g.kanit]);
   if (!r.rowCount) return 0;
   if (g.nesneTuru === 'Dosya' && g.mum && FATURA_KARTINDA_IZLENEN.includes(g.mum)) { await (await import('./ana_adim_karti.js')).anaAdimKartlari(db, g.nesne); return 1; } // UYM-1: kart yok; açıksa Fatura ve Tahsilat kartının süresi ve özeti güncellenir
   // Y-13 (K38): dosyaya bağlı görevde başlıkta dosya numarası yazar (sonda; başa yazılınca hasar dosyası izin listesi kartı Bugün dışına alıyordu); sorumlu Muhasebe ve Finans Uzmanıysa kart dosyanın ticari sorumlusuna düşer (atanmamışsa rol).
-  const dz = g.nesneTuru === 'Dosya' ? (await db.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik::text = $1`, [g.nesne])).rows[0] as { dosya_no: string; ticari_sorumlu_ref: string | null } | undefined : undefined;
+  // UYM-2 (K40): fatura numarasına bağlı görevde (dosya numarasız kart) faturanın dosya numarası başlıkta yazar.
+  const dz = g.nesneTuru === 'Dosya' ? (await db.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik::text = $1`, [g.nesne])).rows[0] as { dosya_no: string; ticari_sorumlu_ref: string | null } | undefined
+    : g.nesneTuru === 'Fatura No' ? (await db.query(`SELECT d.dosya_no, d.ticari_sorumlu_ref FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.fatura_no = $1 ORDER BY f.olusturma_zamani DESC LIMIT 1`, [g.nesne])).rows[0] as { dosya_no: string; ticari_sorumlu_ref: string | null } | undefined : undefined;
   const kisi = dz?.ticari_sorumlu_ref && g.sorumlu === MFM ? dz.ticari_sorumlu_ref : null;
   // U4-Y03 (K39): başlık sözcük ortasında kesilmez ("…tevkifat " gibi); uzun adda son tam sözcükten sonra üç nokta. Kart türü SDL-M5 izleme kartıdır (BUGUNE_DUSMEZ): Uyum Görevleri sayfasında satırdır, Bugün'e düşmez.
   const ad = g.ad.length > 80 ? `${g.ad.slice(0, 80).replace(/[\s;,]+\S*$/, '')}…` : g.ad;
@@ -163,6 +170,26 @@ export async function faturaUyumKaniti(db: Db, g: { dosya: string; belge: string
     await izYaz(db, { aktor: g.kullanici, eylem: surede ? 'Uyum Görevi Kapandı' : 'Uyum Kanıtı Faturadan Bağlandı', nesneTuru: 'Uyum Görevi', nesneKimligi: u.kimlik, yeni: { fatura: g.faturaNo, tarih: g.faturaTarihi, surede: g.faturaTarihi <= u.son }, gerekce: surede ? 'UYM-1: fatura yasal süre içinde düzenlendi; Fatura ve Tahsilat kaydıyla program kapattı' : 'UYM-1: fatura yasal süre sonrasında düzenlendi; doğrulama doğrulayan role düştü', sonuc: 'Başarılı', kanal: 'Sistem' });
     n++;
   }
+  n += await faturaKaydiylaKapat(db, { faturaNo: g.faturaNo, belge: g.belge, kullanici: g.kullanici });
+  return n;
+}
+
+/** UYM-2 (karar 121): fatura numarasına bağlı açık MUM-011 görevi fatura kaydıyla kapanır; kanıt fatura PDF'idir, izleme kartı Tamamlandı olur ve iz yazılır. */
+async function faturaKaydiylaKapat(db: Db, g: { faturaNo: string; belge: string | null; kullanici: string | null }): Promise<number> {
+  let n = 0;
+  for (const u of (await db.query(`UPDATE uyum_gorevi SET durum = 'Kapalı', kanit_belge_ref = coalesce(kanit_belge_ref, $3), yukleyen_ref = coalesce(yukleyen_ref, $4), kapanis_zamani = now() WHERE nesne_turu = 'Fatura No' AND nesne = $1 AND mum_no = ANY($2) AND durum IN ('Açık', 'Kanıt Yüklendi') RETURNING kimlik`, [g.faturaNo, FATURA_KAYDIYLA_KAPANAN, g.belge, g.kullanici])).rows) {
+    await db.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur IN ('Uyum Görevi', 'Uyum Görevi Doğrulama') AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [u.kimlik]);
+    await izYaz(db, { aktor: g.kullanici, eylem: 'Uyum Görevi Kapandı', nesneTuru: 'Uyum Görevi', nesneKimligi: u.kimlik, yeni: { fatura: g.faturaNo }, gerekce: 'UYM-2 (CEO 02.01.2027): KDV ve tevkifat fatura kaydında program tarafından hesaplandı; fatura kaydıyla kendiliğinden kapandı', sonuc: 'Başarılı', kanal: 'Sistem' });
+    n++;
+  }
+  return n;
+}
+
+/** UYM-2 (karar 121): önceden açılmış MUM-011 görevleri, faturası kaydedilmişse (PDF'li) aynı kuralla kapanır. Silinmez; ikinci çalışmada 0. */
+export async function uyumKdvGorevleriniKapat(db: Db): Promise<number> {
+  let n = 0;
+  for (const f of (await db.query(`SELECT DISTINCT f.fatura_no, f.fatura_pdf_ref::text belge FROM uyum_gorevi u JOIN musteri_faturasi f ON f.fatura_no = u.nesne WHERE u.nesne_turu = 'Fatura No' AND u.mum_no = ANY($1) AND u.durum IN ('Açık', 'Kanıt Yüklendi') AND f.durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi')`, [FATURA_KAYDIYLA_KAPANAN])).rows)
+    n += await faturaKaydiylaKapat(db, { faturaNo: f.fatura_no, belge: f.belge, kullanici: null });
   return n;
 }
 
@@ -179,7 +206,7 @@ export async function uyumFaturaKartlariniBirlestir(db: Db): Promise<number> {
 
 /** YG-1546, YG-1549: hatırlatma, eskalasyon ve takvimden görev. */
 export async function uyumIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = await uyumFaturaKartlariniBirlestir(db); /* UYM-1 */ const bugun = istanbulBugun(simdi); const ay = istanbulAy(simdi); const yil = istanbulYil(simdi); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`; // DNT-101: UTC günü değil İstanbul günü
+  let n = await uyumFaturaKartlariniBirlestir(db) + await uyumKdvGorevleriniKapat(db); /* UYM-1, UYM-2 */ const bugun = istanbulBugun(simdi); const ay = istanbulAy(simdi); const yil = istanbulYil(simdi); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`; // DNT-101: UTC günü değil İstanbul günü
   const T = async (ad: string, rol: string, dogrulayan: string, kanit: string, gun: number) => { if (await birKez(db, 'uyum_takvim', `${ad}:${donem}`)) n += await gorevAc(db, { mum: null, ad, nesneTuru: 'Takvim', nesne: donem, son: new Date(Date.UTC(yil, ay, gun)), sorumlu: rol, dogrulayan, kanit }); };
   await T('Aylık muhtasar beyanname', MFM, 'Ticari İşler Direktörü', 'Beyanname ve tahakkuk', 26);
   if (ay === 5 || ay === 9) await T('Oda aidatı', MFM, 'Ticari İşler Direktörü', 'Ödeme belgesi', 28);

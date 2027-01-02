@@ -1036,8 +1036,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const kdvTl = R2((R2(Number(f.kdv_matrahi_eur ?? f.kdv_haric_eur) * Number(g.kur)) * oranK) / 100);
     const tevTl = Number(f.kdv_eur) > 0 ? R2((kdvTl * Number(f.tevkifat_eur)) / Number(f.kdv_eur)) : 0;
     const tl = R2(matrahTl + kdvTl - tevTl);
-    await (await import('./uyum.js')).uyumOlay(b.db, 'fatura', 'Fatura No', g.no.trim()); // YG-1546
     if (!((await b.db.query(`UPDATE musteri_faturasi SET durum = 'Faturalandı', fatura_no = $2, fatura_tarihi = $3, kur = $4, kur_tarihi = $5, toplam_tl = $6, vade = $7, kdv_tl = $8, fatura_pdf_ref = $9, fatura_giren_ref = $10, kur_kaynagi = $11, muhasebe_gelis_zamani = $12, gec_islendi = $13, kur_gerekcesi = $14 WHERE kimlik = $1 AND durum = 'Muhasebeye İletildi'`, [f.kimlik, g.no.trim(), g.tarih, g.kur, g.kurTarihi, tl, vade.toISOString().slice(0, 10), kdvTl, g.pdf ?? null, o.kullanici, fk.kaynak, gelis, gec, fk.kaynak === 'Elle' ? kurGerekcesi || null : null]))).rowCount) return y.code(409).send({ hata: 'Bu proforma için fatura bilgisi girilmiştir.' }); /* DNT-30 */
+    await (await import('./uyum.js')).uyumOlay(b.db, 'fatura', 'Fatura No', g.no.trim()); // YG-1546; UYM-2 (K40): fatura kaydından sonra açılır (kart başlığında dosya numarası), aşağıdaki kanıt bağlama kaydıyla kapanır
     await (await import('./uyum.js')).faturaUyumKaniti(b.db, { dosya: f.dosya_ref, belge: g.pdf, kullanici: o.kullanici, faturaNo: g.no.trim(), faturaTarihi: g.tarih }); // UYM-1: MUM-009 kanıtı fatura kaydıdır
     await avansMahsubu(b.db, f.teklif_ref); // V-1309: mahsup varsa fatura Kısmi Tahsil (veya Tahsil Edildi) olur
     await maliKapanisGorevi(b.db, f.dosya_ref); // T3-230: avans mahsubuyla tamamen tahsil edilen faturada dosya kapanış yolu işler
