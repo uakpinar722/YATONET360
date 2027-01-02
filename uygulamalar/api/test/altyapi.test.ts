@@ -132,7 +132,10 @@ describe('çeviri kütüphanesi, terim denetimi ve kılavuz (YG-1390, YG-1393, Y
     const nv = cikar('<p>Kayıt bulunamadı; dönemi genişletiniz.</p>{`${id} uygulandı; kaydı kontrol ediniz.`}<i>5; return</i><b>[])); setAc(await istek</b>');
     expect(nv).toEqual(expect.arrayContaining(['Kayıt bulunamadı; dönemi genişletiniz.', '{} uygulandı; kaydı kontrol ediniz.']));
     expect(nv.some((m) => m.includes('return') || m.includes('setAc'))).toBe(false);
-    const tsv = new Set(readFileSync(join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv'), 'utf8').split(/\r?\n/).slice(1).map((l) => l.split('\t')[0]));
+    // ÇEV-2 A (K44, karar 130): İngilizcesi boş satır da eksik sayılır; kütüphanede yalnız Türkçesi olan metin İngilizce ekranda Türkçe kalır.
+    const satirlar = readFileSync(join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv'), 'utf8').split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split('\t'));
+    expect(satirlar.filter((p) => !(p[1] ?? '').trim()).map((p) => p[0]), 'Kütüphane satırının İngilizcesi boş olmamalı').toEqual([]);
+    const tsv = new Set(satirlar.filter((p) => (p[1] ?? '').trim()).map((p) => p[0]));
     // ÇEV-1 (K43): kod kırıntıları (CSS sınıfı, ifade parçası) çevrilmez; çıkarıcı gibi test de bu listeyi okur, kırıntı eksik metin sayılmaz.
     for (const s of readFileSync(join(KOK, 'veri', 'sablon', 'arayuz_kod_kirintilari.tsv'), 'utf8').split(/\r?\n/)) if (s && !s.startsWith('#') && s !== 'TR') tsv.add(s);
     const eksik = readdirSync(WEB).filter((f) => f.endsWith('.tsx')).flatMap((f) => cikar(readFileSync(join(WEB, f), 'utf8'))).filter((m) => !tsv.has(m));
