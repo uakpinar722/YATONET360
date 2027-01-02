@@ -368,7 +368,7 @@ describe('sigorta portalı (YG-438, YG-1568, YG-444)', () => {
     { // YG-438: salt okunur dosya ayrıntısı; yalnız taraf olunan dosya, gönderilmiş teklif ve aşama tarihleri
       expect((await o.ist('GET', `/api/sigorta/dosya/${d.kimlik}`, baskaSigortaC)).statusCode).toBe(404);
       const sd = await o.ist('GET', `/api/sigorta/dosya/${d.kimlik}`, sigortaC); expect(sd.statusCode, sd.body).toBe(200);
-      expect(sd.json().hasarNo).toMatch(/^H-/); expect(sd.json().teklifler.map((x: any) => x.kimlik)).toEqual([t]); expect(sd.json().asamalar.map((x: any) => x.ad)).toEqual(['İhbar', 'Keşif', 'Onarım Başlangıcı', 'Tahmini Teslim', 'Teslim']);
+      expect(sd.json().hasarNo).toMatch(/^H-/); expect(sd.json().teklifler.map((x: any) => x.kimlik)).toEqual([t]); { const as = sd.json().asamalar as { ad: string; tarih: string | null }[]; /* U6-Y05 (K42): yalnız dolu tarih satırları, sıra aynen */ const SIRA = ['İhbar', 'Keşif', 'Onarım Başlangıcı', 'Tahmini Teslim', 'Teslim']; expect(as[0]!.ad).toBe('İhbar'); expect(as.every((x) => x.tarih)).toBe(true); expect(as.map((x) => SIRA.indexOf(x.ad))).toEqual([...as.map((x) => SIRA.indexOf(x.ad))].sort((m, n) => m - n)); expect(as.map((x) => x.ad)).not.toContain('---'); }
       expect(sd.json().asamalar[0].tarih).toBeTruthy(); expect(sd.body).not.toContain('maliyet');
     }
     for (const u of ['/api/sigorta/ana', `/api/sigorta/teklif/${t}`, `/api/sigorta/dosya/${d.kimlik}`]) { const b = (await o.ist('GET', u, sigortaC)).body; expect(b).not.toContain(fu); expect(b).not.toContain('-ON09'); }

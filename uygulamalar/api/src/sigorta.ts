@@ -189,7 +189,8 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     const bildirimler = (await b.db.query(`SELECT kimlik, konu, left(coalesce(metin, ''), 600) metin, ikinci_teyit_zamani zaman, teslim_kanali, CASE WHEN tur = 'Fiyat Teklifi' THEN nesne_kimligi END teklif FROM sigorta_gonderim WHERE dosya_ref = $1 AND durum = 'Gönderildi' ORDER BY ikinci_teyit_zamani DESC NULLS LAST LIMIT 100`, [id])).rows;
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Görüntülendi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
     return { kimlik: d.kimlik, dosyaNo: d.dosya_no, hasarNo: d.sigorta_hasar_dosya_no, policeNo: d.police_no, yat: d.yat_adi, durum: m.ad, renk: m.renk, ilerleme: Number(d.ilerleme_yuzdesi ?? 0),
-      asamalar: [['İhbar', d.ihbar], ['Keşif', kesif], ['Onarım Başlangıcı', baslangic], ['Tahmini Teslim', d.tahmini_teslim], ['Teslim', d.teslim]].map(([ad, tarih]) => ({ ad, tarih })), teklifler, raporlar, kapanisOzeti, bildirimler };
+      // U6-Y05 (K42): boş tarih satırı gösterilmez; gerçek teslim tarihi varsa ya da dosya kapandıysa "Tahmini Teslim" yazılmaz (U5-Y08 listedeki kuralın ayrıntıya yayılımı).
+      asamalar: ([['İhbar', d.ihbar], ['Keşif', kesif], ['Onarım Başlangıcı', baslangic], ['Tahmini Teslim', d.teslim || d.statu === 'Kapalı' ? null : d.tahmini_teslim], ['Teslim', d.teslim]] as [string, string | null][]).filter(([, tarih]) => Boolean(tarih)).map(([ad, tarih]) => ({ ad, tarih })), teklifler, raporlar, kapanisOzeti, bildirimler };
   });
   // KAP-K1: ikili teyitle sigortaya gönderilmiş Nihai Kapanış Özeti portaldan indirilir (e-posta adresi olmayan sigorta şirketi için de).
   s.get('/sigorta/kapanis-ozeti/:id', oturumlu, async (i, y) => {
