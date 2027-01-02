@@ -437,7 +437,7 @@ YG-279	KOD+	Nöbet katmanlarına BT nöbeti katmanı (Ticari İşler Direktörü
 YG-457	KOD+	Acente için ayrı ana ekran yazılır.	Mobil uygulamanın derlenip cihazda denenmesi bekleniyor.	-	S
 YG-484	KOD+	İmzalı ret bağlantısı giden pazarlama iletilerine eklenir.	İYS servis bağlantısı bekleniyor.	-	S
 YG-500	KOD+	Web ve mobil arayüzde konum/kamera izni öncesi aydınlatma ekranı ve /mobil/izin çağrısı yazılır.	Mobil derleme bekleniyor.	-	S
-YG-502	KOD+	Görevlerin kişisel takvime aktarımı için takvim dosyası (.ics) indirme yazılır.	Mobil derleme bekleniyor.	-	S
+YG-502	KOD+	Görevlerin kişisel takvime eklenmesi için takvim dosyası (.ics) indirme yazılır.	Mobil derleme bekleniyor.	-	S
 YG-546	KOD+	Fatura no yoksa Ticari Sorumluya görev açan koşulu ayırmak ve 15. gün ihtar görevini belge eki alanıyla kurmak.	Yazılı ihtar metni onaylı değil (METIN); KEP gönderimi dondu (DONDU).	-	S
 YG-549	KOD+	Teslime Hazır bildirimine portal kaydı eklemek.	7. günde KEP gönderimi KEP dondurulduğu için bekliyor (DONDU).	-	S
 YG-571	KOD+	WhatsApp metninden teknik bulgu ve kişisel veriyi ayıklayan süzgeci eklemek.	Onaylı şablon kütüphanesi ve WhatsApp Business sağlayıcı bağlantısı bekliyor (DIS).	-	S

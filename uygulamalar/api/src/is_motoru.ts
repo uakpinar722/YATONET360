@@ -407,7 +407,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     return { ...k, tamamlanan, takvim, toplantilar: tpl.rows, baskanlik, sureUyarilari: sure, duyurular: d.rows, ozelGunler: ozel, olaganustu: ood.rows[0]?.baslangic ?? null, okunmamisBildirim: say.rows[0].n, okunmamisMesaj: msj.rows[0].n, vekaletler: vek.rows };
   });
 
-  // YG-502: süreli kartlar son zamandan önceki 30 dakikalık olay, toplantılar kendi süresiyle kişisel takvime aktarılır.
+  // YG-502: süreli kartlar son zamandan önceki 30 dakikalık olay, toplantılar kendi süresiyle kişisel takvime eklenir (TKV-1: "Kişisel Takvime Ekle").
   s.get('/takvim/gorevlerim.ics', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const k = await kartlarim(o.kullanici); const { takvimDosyasi } = await import('./randevu.js');

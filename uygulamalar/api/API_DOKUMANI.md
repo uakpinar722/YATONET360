@@ -1144,7 +1144,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1689 uç nokt
 | GET | `/api/hatirlatmalar` | Oturum | CEO 16.12.2026: hatırlatma kutusu. Kişinin süreli işleri ve önümüzdeki 24 saatteki toplantıları ile hatırlatma ayarı döner; hangi kaydın ne zaman ekran ortasında açılacağını ayara göre ekran hesaplar (kapatma ve erteleme cihazda tutulur). |
 | GET | `/api/bugun/ceo-ajandasi` | Oturum | CEO 18.12.2026: CEO'nun Bugün ekranında yalnız onaya ilişkin işler kalır; toplantılarını ve onay dışı işlerini CEO Asistanı izler (salt okunur). |
 | GET | `/api/bugun` | Oturum | — |
-| GET | `/api/takvim/gorevlerim.ics` | Oturum | YG-502: süreli kartlar son zamandan önceki 30 dakikalık olay, toplantılar kendi süresiyle kişisel takvime aktarılır. |
+| GET | `/api/takvim/gorevlerim.ics` | Oturum | YG-502: süreli kartlar son zamandan önceki 30 dakikalık olay, toplantılar kendi süresiyle kişisel takvime eklenir ("Kişisel Takvime Ekle"). |
 | POST | `/api/is/:id/karar` | Oturum | — |
 | GET | `/api/bildirimler` | Oturum | YG-1626: okunmamışlar önde. |
 | POST | `/api/bildirim/:id/gizle` | Oturum | — |

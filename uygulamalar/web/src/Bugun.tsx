@@ -609,11 +609,12 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   const ozelGunVar = (veri.ozelGunler?.length ?? 0) > 0 || veri.duyurular.some((d) => d.tur === 'Özel Gün');
   // GMYB-T8 (CEO 21.12.2026): Kartlarda Ara yalnız sayfadaki iş kartı 10'u aştığında görünür ve tek satırdır.
   const kartSayisi = new Set([...veriTam.onay, ...veriTam.islem, ...veriTam.gorev, ...veriTam.iade, ...veriTam.gonderilmis, ...veriTam.sureUyarilari, ...(veriTam.zincirde ?? [])].map((k) => k.kimlik)).size;
-  const takvimeAktar = lgm && <> <a className="btn2 kucuk" href="/api/takvim/gorevlerim.ics" download title="Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır">Takvime Aktar</a></>;
+  // TKV-1 (CEO 02.01.2027, karar 116): düğmenin adı "Kişisel Takvime Ekle" (eski adı arşivde: karar kaydı ve K39 raporu).
+  const takvimeEkle = lgm && <> <a className="btn2 kucuk" href="/api/takvim/gorevlerim.ics" download title="Süreli işlerinizi ve toplantılarınızı kişisel takviminize ekler">Kişisel Takvime Ekle</a></>;
   // GMYB-T1, T2 (CEO 21.12.2026): toplantılar takvimdedir; sayfada kartı duran işin son zamanı takvimde tekrarlanmaz.
   const takvimL = lgm && !ceo && !aranan ? takvimSatirlari(veri, gorulen) : [];
-  // EKS-2b: Takvime Aktar, Süre Uyarıları kutusu boş kalınca (süreli işler yukarıdaki kutularda) Takvim başlığında, o da yoksa süreli işin gösterildiği ilk kutuda.
-  // SDE-1 (CEO 01.01.2027): iş kutuları tek Sıradaki İşlerim listesinde; Takvime Aktar süreli iş varsa listenin başlığında, yoksa Takvim başlığında.
+  // EKS-2b: Kişisel Takvime Ekle, Süre Uyarıları kutusu boş kalınca (süreli işler yukarıdaki kutularda) Takvim başlığında, o da yoksa süreli işin gösterildiği ilk kutuda.
+  // SDE-1 (CEO 01.01.2027): iş kutuları tek Sıradaki İşlerim listesinde; Kişisel Takvime Ekle süreli iş varsa listenin başlığında, yoksa Takvim başlığında.
   const takvimKutusu = sureT.length ? 'liste' : takvimL.length ? 'takvim' : sureU.length ? 'liste' : null;
   const kartGoster = (k: Kart) => (onayMi(k) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />);
   const ilkKart = (l: Kart[]) => aciliyetSirasi(l)[0]!;
@@ -700,7 +701,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [['Muhasebe ve Finans Uzmanı'], !mf && <MasrafBelgeKontrol yenile={yenile} />], // EKS-6: MF ekranında Ödeme Hazırlığı sekmesinde
     [['Ticari İşler Direktörü'], <EkipSureleri />], // EKS-6 (CEO 19.12.2026): Ekip kutusu MF Uzmanının ekranında yok; ekip süreleri Ticari İşler Direktöründe
     [['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'], !mf && <TahsilatIzleme />], // EKS-6: MF ekranında Tahsilat ve Mutabakat sekmesinde
-    [null, lgm && <HaftaVeGecmis veri={veri} gizle={gorulen} takvim={takvimL} ek={takvimKutusu === 'takvim' ? takvimeAktar : undefined} />],
+    [null, lgm && <HaftaVeGecmis veri={veri} gizle={gorulen} takvim={takvimL} ek={takvimKutusu === 'takvim' ? takvimeEkle : undefined} />],
     [rol(...GELEN) ? GELEN : null, lgm && <GelenIletiler />],
     ...(cokRol ? rolSirasi.map((x) => [[x], lgm && <PostaKutulari haric={['operasyon']} rolSirasi={rolSirasi} rol={x} />]) : []),
     [null, lgm && <PostaKutulari haric={['operasyon']} {...(cokRol ? { rolSirasi, rol: null } : {})} />],
@@ -790,7 +791,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {/* SDE-1 A (CEO 01.01.2027, karar 106): iş kutuları tek Sıradaki İşlerim listesinde; İade Edilenler ve Onaya Gönderdiklerim ayrı kalır, boşsa görünmez. */}
       {/* İş 7 (CEO 01.01.2027): ayrı Acil kutusu kalktı; nöbet devri, olay yöneticisi (GMYB-T7) ve yükselen çağrı listenin en üstünde kırmızı Acil rozetli satırdır. */}
       <TekrarSayisi.Provider value={tekrarSay}>
-        <SiradakiIslerim l={isler} id={sid('bugun-isler')} ilkAcik={!aranan} ek={takvimKutusu === 'liste' ? takvimeAktar : undefined} acil={[
+        <SiradakiIslerim l={isler} id={sid('bugun-isler')} ilkAcik={!aranan} ek={takvimKutusu === 'liste' ? takvimeEkle : undefined} acil={[
           ...(!ceo && !aranan && lgm ? [{ anahtar: 'devir', n: ust.devir ?? 0, el: <NobetDevirKarti varsa={bildir('devir')} /> }] : []),
           ...(!aranan && lgm && !ceo && rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') ? [{ anahtar: 'olay', n: ust.olay ?? 0, el: <OlayYoneticisiKarti varsa={bildir('olay')} /> }] : []),
           ...(!aranan && lgm && !diger ? [{ anahtar: 'cagri', n: ust.cagri ?? 0, el: <YukselenCagri varsa={bildir('cagri')} /> }] : []), /* F5-M3: yükselen çağrı CEO Bugün bölümünde bir kez */
@@ -1708,7 +1709,7 @@ function HaftaVeGecmis({ veri, gizle, takvim, ek }: { veri: BugunVeri; gizle?: S
     {/* EKS-2 (CEO 19.12.2026): boş kutu görünmez */}
     {planli.length > 0 && <Bolum b="Planlı İşler" />}
     {pl.gorunen.map((k) => <div key={`p-${k.kimlik}`} className="ozet kart-sol"><KartUst k={k} /></div>)}{pl.tumu}
-    {/* GMYB-T1, T2 (CEO 21.12.2026): takvim açık; toplantılar burada, sayfada kartı duran işin son zamanı tekrarlanmaz; başlıkta kayıt sayısı ve Takvime Aktar */}
+    {/* GMYB-T1, T2 (CEO 21.12.2026): takvim açık; toplantılar burada, sayfada kartı duran işin son zamanı tekrarlanmaz; başlıkta kayıt sayısı ve Kişisel Takvime Ekle */}
     {takvim.length > 0 && <><Bolum b="Takvim · 7 Gün" ek={<><em className="rozet gri">{takvim.length} Kayıt</em>{ek}</>} />
     {gunler.length === 0 && <div className="ozet takvim-bos"><span className="not">Bugün ve yarın için takvim kaydınız yok; sonraki günler Tümünü Göster ile açılır.</span></div>}
     {gunler.map((g) => <div key={g} className="ozet kart-sol"><b>{etiket(g)}</b>
