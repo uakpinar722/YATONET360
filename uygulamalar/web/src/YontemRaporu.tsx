@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { Blok } from './SiradakiAdim';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama } from './Aciklama';
@@ -59,7 +60,7 @@ export function YontemRaporu({ dosya, hazirlar: hazirlar0 = true }: { dosya: str
   ];
   const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
   const kaydet = () => {
-    if (ilkEksigeGit(alanlar)) { setM(`Eksik: ${eksik.join(', ')}.`); return; }
+    if (ilkEksigeGit(alanlar)) { setM(`Eksik: ${virgulle(eksik)}.`); return; }
     void istek<{ raporNo: string }>(`/dosya/${dosya}/yontem-raporu`, { kapsam: f.kapsam, malzeme: f.malzeme, sira: f.sira, eszamanli: f.eszamanli || undefined, muadil: f.muadil.split('\n').map((x) => x.trim()).filter(Boolean), veriFoyleri: doluFoy, sinirlar: sinirVar ? [{ tur: f.tur, sicaklikMin: f.sicaklikMin, sicaklikMax: f.sicaklikMax, nemMin: f.nemMin, nemMax: f.nemMax }] : [] })
       .then((r) => { setM(`${r.raporNo} Teknik Müdür onayına gönderildi. Onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.`); setF(bos); setVf([{ malzeme: '', bolge: '', belge: '' }]); return yk(); }).catch((e) => setM(e.message));
   };

@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { useEffect, useState } from 'react';
 import { noBolme } from './DosyaNo';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
@@ -23,8 +24,8 @@ export function EntegrasyonEnvanteri() {
   const al = (k: string, et: string) => <span key={k}><label htmlFor={`ee-${k}`}>{et}</label><input id={`ee-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   return <details><summary><span className="oz-bas">Entegrasyon Envanteri</span><span className="oz-ek">{v.baglantilar.length} bağlantı</span></summary><Talimat b="Entegrasyon Envanteri" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 14.12.2026: bağlantı kartı etiket–değer satırları, durum ve sınıf rozeti, eksik bilgiye göre sıradaki adım */}
-    {v.baglantilar.map((x) => { const eksik = [['Teknik Sahip', x.teknik_sahip], ['Hizmet Hesabı', x.hizmet_hesabi], ['Uç Nokta', x.uc_nokta], ['Sürüm', x.surum], ['Destek Yolu', x.destek_yolu]].filter(([, d]) => !d).map(([a]) => a);
-      const adim = eksik.length ? `Düzenle ile eksik bilgileri giriniz: ${eksik.join(', ')}.` : !x.son_dogrulama ? 'Sahip ve amacı doğrulayınız.' : x.durum === 'Taslak' ? 'Taslak; üretime açma onayına gönderilmesi bekleniyor.' : 'Bilgiler tam; dönemsel doğrulamayı sürdürünüz.';
+    {v.baglantilar.map((x) => { const eksik = [['Teknik Sahip', x.teknik_sahip], ['Hizmet Hesabı', x.hizmet_hesabi], ['Uç Nokta', x.uc_nokta], ['Sürüm', x.surum], ['Destek Yolu', x.destek_yolu]].filter(([, d]) => !d).map(([a]) => a as string);
+      const adim = eksik.length ? `Düzenle ile eksik bilgileri giriniz: ${virgulle(eksik)}.` : !x.son_dogrulama ? 'Sahip ve amacı doğrulayınız.' : x.durum === 'Taslak' ? 'Taslak; üretime açma onayına gönderilmesi bekleniyor.' : 'Bilgiler tam; dönemsel doğrulamayı sürdürünüz.';
       return <div className={`ozet kart-sol${x.durum === 'İncelemede' || x.durum === 'Askıda' ? ' hata' : ''}`} key={x.kimlik}>
       <div className="ust2"><b>{noBolme(x.ad)}</b><span><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />} <em className="rozet lac">{x.bilgi_sinifi}</em></span></div>
       <AD et="Yön">{x.gonderen_sistem} → {x.alan_sistem}{x.yon ? ` (${x.yon})` : ''}</AD>

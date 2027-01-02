@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { EksikSatiri } from './Eksik';
 import { Aciklama, ay } from './Aciklama';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -49,7 +50,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
       {o.formlar.length > 0 && <Aciklama>{`Kayda geçecek eksik form: ${ay(o.formlar.join(', '))} (kapanışı durdurmaz).`}</Aciklama>}
     </div>}
     {v.durum === 'Hazırlanacak' && v.hazirlar && <>
-      {v.eksikler.length > 0 && <div className="uyari" role="status">Kapanış için eksik: {v.eksikler.join(', ')}.{v.eksikler.some((x) => x.startsWith('Açık Doğan Görev')) && <> <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }))}>Görevlere Git</button></>}</div>}{/* TST2-02: doğan görevler Bugün sayfasındaki kartlarında kapatılır */}
+      {v.eksikler.length > 0 && <div className="uyari" role="status">Kapanış için eksik: {virgulle(v.eksikler)}.{v.eksikler.some((x) => x.startsWith('Açık Doğan Görev')) && <> <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }))}>Görevlere Git</button></>}</div>}{/* TST2-02: doğan görevler Bugün sayfasındaki kartlarında kapatılır */}
       {acikK.length > 0 && <div className="uyari" role="status">Dosyada açık kart var: {acikK.map((x) => x.baslik).join('; ')}. Bu yüzden "Açık konu ve görev yok" maddesi işaretsiz geldi; kartları kapatınız ya da kapanışa bırakılabileceğini teyit ederek işaretleyiniz (dosya Kapalı olunca kalan kartlar kapanır). <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }))}>Bugün'e Git</button></div>}
       {v.kontroller.map((x) => <label key={x.kod} className="kutu"><input type="checkbox" checked={Boolean(k[x.kod])} onChange={(e) => setK({ ...k, [x.kod]: e.target.checked })} /><span>{x.ad}</span></label>)}
       <div className="yan"><label htmlFor="ko-n">Kapanma Nedeni</label><select id="ko-n" value={neden} onChange={(e) => setNeden(e.target.value)}>{v.nedenler.map((x) => <option key={x}>{x}</option>)}</select>

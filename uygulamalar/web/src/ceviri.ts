@@ -7,6 +7,14 @@ const NITELIK = ['placeholder', 'aria-label', 'title'];
 let sozluk: Record<string, string> = {};
 // YG-1390: değişken içeren metin "{}" yer tutucusuyla kütüphanededir (ör. "{} gün kaldı" → "{} days left"); yakalanan değerler aynen taşınır.
 let kaliplar: { r: RegExp; en: string }[] = [];
+/** ÇEV-2 A (K44, karar 130): etkin ekran dili. Cümleye giren değerleri (tarih ifadesi, eksik alan listesi) üreten yardımcılar bu dile göre yazar. */
+export type Dil = 'tr' | 'en';
+let etkin: Dil = 'tr';
+export const etkinDil = (): Dil => etkin;
+/** Değeri dile göre yazar: İngilizcede kütüphanedeki birebir karşılığı (kalıp uygulanmaz, özel ad bozulmaz; yoksa Türkçesi), Türkçede aynen. */
+export const yerel = (tr: string, dil: Dil = etkin) => (dil === 'en' ? sozluk[tr] || tr : tr);
+/** ÇEV-2 A: eksik alan listesi virgülle; İngilizcede alan adları kütüphanedeki karşılığıyla. */
+export const virgulle = (l: string[], dil: Dil = etkin) => l.map((x) => yerel(x, dil)).join(', ');
 const kacir = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function karsilik(k: string): string | undefined {
   const e = sozluk[k]; if (e) return e;
@@ -29,10 +37,15 @@ function cevir(n: Node) {
   for (const c of Array.from(el.childNodes)) cevir(c);
 }
 
-export function ceviriBaslat(s: Record<string, string>) {
-  sozluk = s; document.documentElement.lang = 'en';
+/** Sözlüğü ve kalıpları yükler (ekrana dokunmaz). ÇEV-2 A: sözlük doluysa etkin dil İngilizcedir. */
+export function sozlukYukle(s: Record<string, string>) {
+  sozluk = s; etkin = Object.keys(s).length ? 'en' : 'tr';
   // DNT-19d: en uzun sabit kısmı olan kalıp önce denenir; kısa genel kalıp (ör. "{} gönderilmiştir.") uzun cümleyi yarım çevirmez.
   kaliplar = Object.entries(s).filter(([k]) => k.includes('{}')).sort(([a], [b]) => b.replace(/\{\}/g, '').length - a.replace(/\{\}/g, '').length).map(([k, en]) => ({ r: new RegExp(`^${k.split('{}').map(kacir).join('(.+?)')}$`), en }));
+}
+
+export function ceviriBaslat(s: Record<string, string>) {
+  sozlukYukle(s); document.documentElement.lang = 'en';
   if (!Object.keys(s).length) return;
   cevir(document.body);
   gozcu?.disconnect();
@@ -40,4 +53,4 @@ export function ceviriBaslat(s: Record<string, string>) {
   gozcu.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: NITELIK });
 }
 
-export function ceviriDurdur() { gozcu?.disconnect(); gozcu = null; sozluk = {}; kaliplar = []; document.documentElement.lang = 'tr'; }
+export function ceviriDurdur() { gozcu?.disconnect(); gozcu = null; sozluk = {}; kaliplar = []; etkin = 'tr'; document.documentElement.lang = 'tr'; }

@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
 import { DigerGirdi } from './DigerGirdi';
 import { IlSecimi, IlceSecimi } from './ListeKutusu';
@@ -128,7 +129,7 @@ export function GunlukKayit({ isEmri, yap, tarih: gun, ilk }: { isEmri: string; 
   // ZOR-1: Günü Kapat için eksik alanlar adıyla; eksikle basılınca ilk eksik alana gidilir.
   const alanlar: EksikAlan[] = [{ ad: 'Yapılan Faaliyet', id: `gl-f-${isEmri}`, dolu: Boolean(f.faaliyet.trim()) }, { ad: 'Fotoğraf', id: `gl-foto-${isEmri}`, dolu: fot.length > 0 }, { ad: 'Ölçümler', id: `gl-o-${isEmri}`, dolu: Boolean(f.olcumler.trim()) }, { ad: 'Engel', id: `gl-e-${isEmri}`, dolu: Boolean(f.engel.trim()) }, { ad: 'Sonraki Plan', id: `gl-p-${isEmri}`, dolu: Boolean(f.sonrakiPlan.trim()) }, { ad: 'Sorumlu', id: `gl-s-${isEmri}`, dolu: Boolean(f.sorumlu.trim()) }];
   const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
-  const kaydet = (kapat: boolean) => { if (kapat && ilkEksigeGit(alanlar)) { setFm(hataIletisi(`Günü kapatmak için eksik: ${eksik.join(', ')}.`)); return; } void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(gun ? { tarih: gun } : {}), ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.'); };
+  const kaydet = (kapat: boolean) => { if (kapat && ilkEksigeGit(alanlar)) { setFm(hataIletisi(`Günü kapatmak için eksik: ${virgulle(eksik)}.`)); return; } void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(gun ? { tarih: gun } : {}), ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.'); };
   const fotoCek = async (d: File) => {
     const q = new URLSearchParams({ ad: `Günlük Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'İş Emri', bagKimligi: isEmri, kaynak: 'Sistem', dosya: d.name || 'foto.jpg', kamera: '1', ...(konum ? { enlem: String(konum.enlem), boylam: String(konum.boylam) } : {}) });
     const rn = window.ReactNativeWebView;

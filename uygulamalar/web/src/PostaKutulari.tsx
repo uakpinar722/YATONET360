@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
@@ -111,7 +112,7 @@ export function IhbarTaslaklari() {
       {m && <div className="not" role="status">{m}</div>}
       {l.length === 0 ? <div className="not">Taslak bulunmamaktadır.<div className="ilk-adim">İlk adım: Sigorta şirketinin bildirim e-postası için gönderen alan adı ve alan desenlerini Şablon Kurallarına tanımlayınız.</div></div> : l.map((x) => {
         const v = s[x.kimlik] ?? { talepNo: '', gerekce: '' };
-        return <div key={x.kimlik} className="kart"><div className="not">{zaman(x.alinma_zamani)} · {x.gonderen} · {x.konu ?? '(konusuz)'}{x.eksik_alanlar.length ? ` · Eksik: ${x.eksik_alanlar.join(', ')}` : ''}</div>
+        return <div key={x.kimlik} className="kart"><div className="not">{zaman(x.alinma_zamani)} · {x.gonderen} · {x.konu ?? '(konusuz)'}{x.eksik_alanlar.length ? ` · Eksik: ${virgulle(x.eksik_alanlar)}` : ''}</div>
           {Object.entries(x.alanlar).map(([a, d]) => <div key={a}>{a}: <strong>{d}</strong></div>)}
           <label htmlFor={`it-t-${x.kimlik}`}>Açılan İhbarın Talep No</label><input id={`it-t-${x.kimlik}`} value={v.talepNo} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, talepNo: e.target.value } })} />
           <label htmlFor={`it-g-${x.kimlik}`}>veya Kapatma Gerekçesi</label><input id={`it-g-${x.kimlik}`} value={v.gerekce} onChange={(e) => setS({ ...s, [x.kimlik]: { ...v, gerekce: e.target.value } })} />

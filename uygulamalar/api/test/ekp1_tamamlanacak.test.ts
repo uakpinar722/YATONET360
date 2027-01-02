@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { eksikSayisi, etiketAdi, tamamlanacakSatirlari, veIle } from '../../web/src/tamamlanacak.js';
+import { etkinDil, sozlukYukle, virgulle, yerel } from '../../web/src/ceviri.js';
 
 /** EKP-1 ve NET-1 (CEO 30.12.2026): Dosya sayfasındaki tek "Tamamlanacak Bilgiler" paneli ve eksik satırı dili. */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
@@ -44,5 +45,23 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
   it('EKP-1: Daralt / Göster tercihi oturumdaki kullanıcının kimliğiyle ayrı saklanır', () => {
     expect(readFileSync(join(WEB, 'TamamlanacakBilgiler.tsx'), 'utf8')).toContain("yatonet_tb_daralt_${kullanici ?? oturum?.kullanici ?? 'ortak'}");
     expect(readFileSync(join(WEB, 'Panel.tsx'), 'utf8')).toContain('const oturum = { kullanici: ben.kimlik, roller:');
+  });
+  it('ÇEV-2 A (K44, karar 130): İngilizce ekranda tarih ifadesi ve eksik alan listesi İngilizce; Türkçe ekran aynen', async () => {
+    const KOK = join(import.meta.dirname, '..', '..', '..');
+    const s = Object.fromEntries(readFileSync(join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv'), 'utf8').split(/\r?\n/).slice(1).map((l) => l.split('\t')).filter((p) => p[0] && p[1]).map((p) => [p[0], p[1]]));
+    try {
+      sozlukYukle(s); expect(etkinDil()).toBe('en');
+      expect(veIle(['Boy', 'Marka', 'Tahrik'])).toBe('Length, Make and Propulsion'); expect(veIle(['Marka'])).toBe('Make');
+      expect(veIle(['Boy', 'Marka'], 'tr')).toBe('Boy ve Marka'); // açık dil parametresi önceliklidir
+      expect(virgulle(['Boy', 'Marka'])).toBe('Length, Make'); expect(yerel('Poyraz')).toBe('Poyraz'); // karşılığı olmayan değer (ör. yat adı) aynen
+      const l = tamamlanacakSatirlari({ eksikYat: ['marka', 'boy'], acilAcilis: { gerekce: null, hedef: '2026-12-19', asildi: true } });
+      expect(l[0]!.eksik).toBe('Deadline passed on 19.12.2026'); expect(l[1]!.eksik).toBe('Make and Length');
+      expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: '2027-01-05', asildi: false } })[0]!.eksik).toBe('To be completed by 05.01.2027');
+      // DisAna.tsx tarayıcı modülleri yüklediği için burada içe alınmaz; kadar() İngilizce ekranda "by GG.AA.YYYY SS:DD" yazar (tarayıcı yürüyüşünde de görüldü).
+      expect(readFileSync(join(WEB, 'DisAna.tsx'), 'utf8')).toContain("const t = tarihSaat(iso); if (dil === 'en') return `by ${t}`;");
+    } finally { sozlukYukle({}); }
+    expect(etkinDil()).toBe('tr');
+    expect(veIle(['Boy', 'Marka'])).toBe('Boy ve Marka'); expect(virgulle(['Boy', 'Marka'])).toBe('Boy, Marka');
+    expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: '2027-01-05', asildi: false } })[0]!.eksik).toBe('05.01.2027 tarihine kadar tamamlanır');
   });
 });

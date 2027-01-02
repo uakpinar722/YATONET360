@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { useEffect, useState } from 'react';
 import { IlSecimi } from './ListeKutusu';
 import { istek } from './api';
@@ -14,7 +15,7 @@ export function Paydaslar() {
   useEffect(yk, []);
   if (!v) return null;
   const alan = (k: string, et: string) => <><label htmlFor={`pd-${k}`}>{et}</label><input id={`pd-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  const kaydet = () => void istek<{ eksikler: string[] }>('/paydas', { ...f, kimlik: kimlik || undefined }).then((r) => { setM(r.eksikler.length ? `Kaydedildi; eksik zorunlu alan: ${r.eksikler.join(', ')}.` : 'Paydaş kaydı kaydedildi.'); setF(BOS); setKimlik(''); yk(); }).catch((e) => setM(e.message));
+  const kaydet = () => void istek<{ eksikler: string[] }>('/paydas', { ...f, kimlik: kimlik || undefined }).then((r) => { setM(r.eksikler.length ? `Kaydedildi; eksik zorunlu alan: ${virgulle(r.eksikler)}.` : 'Paydaş kaydı kaydedildi.'); setF(BOS); setKimlik(''); yk(); }).catch((e) => setM(e.message));
   return (
     <div>
       <Bolum b="Paydaş Kayıtları" ad={`Paydaş Kayıtları${v.tamlik !== null ? ` · Kayıt tamlığı %${String(v.tamlik).replace('.', ',')}` : ''}`} />
@@ -28,7 +29,7 @@ export function Paydaslar() {
       <div className="dugmeler"><button type="button" className="btn2 birincil" disabled={!f.tur} onClick={kaydet}>Paydaş Kaydını Kaydet</button>{kimlik && <button type="button" className="btn2" onClick={() => { setF(BOS); setKimlik(''); }}>Vazgeç</button>}</div>
       <div className="ozet">{v.kayitlar.length === 0 ? <>Paydaş kaydı bulunmamaktadır.<div className="ilk-adim">İlk adım: Türü seçip unvanı veya adı soyadı, kişi türünü, telefon veya e-postayı ve ili yazarak ilk paydaş kaydını açınız.</div></> : v.kayitlar.map((x) => (
         <div key={x.kimlik}>
-          <strong>{x.paydas_no}</strong> · {x.tur} · {x.unvan} · {x.durum}{x.eksikler.length ? <span className="uyari"> · Eksik: {x.eksikler.join(', ')}</span> : ' · Tam'}
+          <strong>{x.paydas_no}</strong> · {x.tur} · {x.unvan} · {x.durum}{x.eksikler.length ? <span className="uyari"> · Eksik: {virgulle(x.eksikler)}</span> : ' · Tam'}
           <button type="button" className="btn2 kucuk" onClick={() => { setKimlik(x.kimlik); setF(Object.fromEntries(Object.keys(BOS).map((k) => [k, String((x as Record<string, unknown>)[k] ?? '')]))); }}>Düzenle</button>
         </div>
       ))}</div>

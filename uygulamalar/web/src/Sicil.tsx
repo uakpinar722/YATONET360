@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { TestSuphesi } from './TestSuphesi';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { IlIlceSecimi } from './ListeKutusu';
@@ -140,7 +141,7 @@ function FirmaYetkiliHesabi({ id }: { id: string }) {
   const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
   const gonder = () => {
     setM(''); setH('');
-    if (ilkEksigeGit(alanlar)) { setH(`Eksik: ${eksik.join(', ')}.`); return; }
+    if (ilkEksigeGit(alanlar)) { setH(`Eksik: ${virgulle(eksik)}.`); return; }
     void istek(`/firma/${id}/yetkili-hesap`, { adSoyad: f.ad, eposta: f.eposta, telefon: f.tel || undefined })
       .then(() => { setM(`${f.ad.trim()} için Firma Yetkilisi hesabı açıldı; ilk giriş bağlantısı ${f.eposta.trim()} adresine gönderildi (7 gün geçerli).`); setF({ ad: '', eposta: '', tel: '' }); setAc(false); return yk(); })
       .catch((e) => setH((e as Error).message));

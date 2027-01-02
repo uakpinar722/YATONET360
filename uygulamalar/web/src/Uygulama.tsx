@@ -40,7 +40,9 @@ export function Uygulama() {
   useEffect(() => { if (!baglanti) return; const z = setInterval(() => { void yenile(); }, 3000); return () => clearInterval(z); }, [baglanti]);
   useEffect(() => { void yenile(); }, []);
   // YG-1390: tercih dili İngilizce ise onaylı arayüz metinleri uygulanır.
-  useEffect(() => { if (ben?.dil === 'en' && !ben.eksik.length) void istek<{ en: Record<string, string> }>('/arayuz-metinleri').then((r) => ceviriBaslat(r.en)).catch(() => {}); else ceviriDurdur(); }, [ben?.dil, ben?.eksik.length]);
+  // ÇEV-2 A (K44, karar 130): İngilizce kullanıcıda panel sözlük yüklenince çizilir; cümleye giren değerleri (tarih ifadesi, eksik alan listesi) üreten yardımcılar ilk çizimde dili bilir. Sözlük alınamazsa panel Türkçe açılır.
+  const [ceviriHazir, setCeviriHazir] = useState(false);
+  useEffect(() => { if (ben?.dil === 'en' && !ben.eksik.length) void istek<{ en: Record<string, string> }>('/arayuz-metinleri').then((r) => ceviriBaslat(r.en)).catch(() => {}).finally(() => setCeviriHazir(true)); else ceviriDurdur(); }, [ben?.dil, ben?.eksik.length]);
   // Bağlantı, sayfa açıkken aynı sekmeye yapıştırılırsa da karşılanır.
   useEffect(() => {
     const degisti = () => { setDavet(davetBelirteci()); setParola(/^#parola=(.+)$/.exec(location.hash)?.[1] ?? null); };
@@ -62,5 +64,6 @@ export function Uygulama() {
   if (parola) return <ParolaYenile belirtec={parola} bitti={() => { history.replaceState(null, '', location.pathname); setParola(null); setBen(null); }} />;
   if (!ben) return <Giris girdi={yenile} />;
   if (adimda) return <IlkAdimlar ben={ben} bitti={() => { setAdimda(false); void yenile(); }} />;
+  if (ben.dil === 'en' && !ben.eksik.length && !ceviriHazir) return null;
   return <><PaylasimAl ben={ben} /><Panel ben={ben} cikti={() => setBen(null)} /></>; // YG-501: paylaş menüsünden gelen
 }

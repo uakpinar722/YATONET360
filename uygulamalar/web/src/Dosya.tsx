@@ -1,3 +1,4 @@
+import { virgulle } from './ceviri';
 import { ZorunluNotu } from './ZorunluNotu';
 import { IndirmeIzgara } from './Indirme';
 import { useGeriYakala } from './geriYakala';
@@ -235,7 +236,7 @@ function IhbarDurumu({ t }: { t: IhbarSatir }) {
     <span className={`rozet ${kisa === 'Acil' ? 'kirmizi' : kisa === 'Yeni' ? 'mavi' : 'sari'}`}>{kisa}</span>
     {t.ilk_siniflandirma && ['Acil', 'İncelemede'].includes(t.ilk_siniflandirma) && kisa !== t.ilk_siniflandirma && <> <span className="rozet gri">{t.ilk_siniflandirma}</span></>}
     {iletisimYok && <> <span className="rozet turuncu">İhbar Alındı Gönderilemedi</span></>}
-    {eksik.length > 0 && <div className="not">Eksik: {eksik.join(', ')}</div>}
+    {eksik.length > 0 && <div className="not">Eksik: {virgulle(eksik)}</div>}
   </>;
 }
 
@@ -1134,7 +1135,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <fieldset><legend>Keşifte İzinli İşlemler</legend>{izinliSecenek.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={izinli.includes(x)} onChange={(e) => setIzinli(e.target.checked ? [...izinli, x] : izinli.filter((z) => z !== x))} /><span>{x}</span></label>)}</fieldset>
           <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/kesif`, { amac, baslangic: isoZaman(kBas), bitis: isoZaman(kBit), izinli }).then((r) => { taslakTemizle(`saha:${id}`); return r; }))}>Keşif Görevi Aç</button>
         </>}
-        {acikKesif?.tamamlar && d.asama === 'Keşif' && !v.firmaKesfi && v.fotoEksik.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eksik Fotoğraf: {v.fotoEksik.join(', ')}</>} />}{/* Y-07 (K38): yalnız keşfi tamamlayacak kişiye ve Keşif aşamasında; keşfi firma yaptığında ya da sonraki aşamalarda dosyayı her açışta uyarı çıkmaz */}
+        {acikKesif?.tamamlar && d.asama === 'Keşif' && !v.firmaKesfi && v.fotoEksik.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eksik Fotoğraf: {virgulle(v.fotoEksik)}</>} />}{/* Y-07 (K38): yalnız keşfi tamamlayacak kişiye ve Keşif aşamasında; keşfi firma yaptığında ya da sonraki aşamalarda dosyayı her açışta uyarı çıkmaz */}
         {acikKesif?.tamamlar && <>
           <div className="yan"><label htmlFor="ks-i">İncelenen Alanlar</label><input id="ks-i" value={inc} onChange={(e) => setInc(e.target.value)} />
           <label htmlFor="ks-e">Erişilemeyen Alanlar</label><input id="ks-e" value={eris} onChange={(e) => setEris(e.target.value)} /></div>

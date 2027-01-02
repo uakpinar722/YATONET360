@@ -4,6 +4,7 @@ import { DestekHattiDugmesi, destekHattiAl } from './DestekHatti';
 import { STablo } from './SiraliTablo';
 import { dosyaEt, tarihSaat } from './bicim';
 import { noBolme } from './DosyaNo';
+import { etkinDil, type Dil } from './ceviri';
 
 /**
  * K27 (CEO 01.01.2027): dış kullanıcı ana ekranı dört bölümden oluşur: Sıradaki İşiniz, Dosyalarım (firmada İşlerim), Destek ve Diğer.
@@ -20,9 +21,9 @@ const isMetni = (x: DisIs) => (x.dosyaNo ? `${dosyaEt(x.dosyaNo, x.yat)} · ${x.
 /** K28: saatin okunuşuna göre yönelme eki (10:40'a, 12:00'ye, 09:30'a). */
 const SAYI_EKI: Record<number, string> = { 0: 'a', 1: 'e', 2: 'ye', 3: 'e', 4: 'e', 5: 'e', 6: 'ya', 7: 'ye', 8: 'e', 9: 'a', 10: 'a', 20: 'ye', 30: 'a', 40: 'a', 50: 'ye' };
 const sayiEki = (n: number) => (n % 10 ? SAYI_EKI[n % 10] : SAYI_EKI[n]) ?? 'a';
-/** K28: son zaman cümle içinde: "04.01.2027 10:40'a kadar". */
-export function kadar(iso: string) {
-  const t = tarihSaat(iso); const m = /(d{2}):(d{2})$/.exec(t);
+/** K28: son zaman cümle içinde: "04.01.2027 10:40'a kadar". ÇEV-2 A (K44, karar 130): İngilizce ekranda "by 04.01.2027 10:40" (tarih biçimi aynı). */
+export function kadar(iso: string, dil: Dil = etkinDil()) {
+  const t = tarihSaat(iso); if (dil === 'en') return `by ${t}`; const m = /(d{2}):(d{2})$/.exec(t);
   if (!m) return `${t} tarihine kadar`;
   const sa = Number(m[1]); const dk = Number(m[2]);
   return `${t}'${dk ? sayiEki(dk) : sayiEki(sa)} kadar`;
