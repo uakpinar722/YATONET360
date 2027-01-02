@@ -40,7 +40,7 @@ function DosyaOzetPaneli({ id, no }: { id?: string; no: string }) {
     <AD et="Öncelik"><Oncelik o={v.oncelik} /></AD>
     <AD et="Konum">{v.konum}</AD>
     <AD et="Dosya Sorumlusu">{v.dosya_sorumlusu ?? '—'}</AD>
-    {v.kisa_teknik_tanim && <AD et="Kısa Teknik Tanım">{v.kisa_teknik_tanim}</AD>}
+    {v.kisa_teknik_tanim && <AD et="Kısa Teknik Tanım">{v.kisa_teknik_tanim.split(/\s·\s(?=(?:Bildirim Türü|Sigorta Durumu)\s*:)/u)[0] /* U2-041 (K41): iç ekler yazılmaz */}</AD>}
     {v.sigorta?.sigortaci_adi && <AD et="Sigorta">{v.sigorta.sigortaci_adi}{v.sigorta.sigorta_hasar_dosya_no ? ` · ${v.sigorta.sigorta_hasar_dosya_no}` : ''}</AD>}
     {(v.yapilacaklar ?? []).length > 0 && <AD et="Yapılacaklar">{v.yapilacaklar!.slice(0, 4).map((x) => `${x.is} (${x.sorumlu})`).join(' · ')}</AD>}
     <div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: v.dosya_no }))}>Dosyayı Aç</button></div>

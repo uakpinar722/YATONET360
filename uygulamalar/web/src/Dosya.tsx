@@ -364,7 +364,8 @@ const HIZMET_YARDIM = 'Dosyanın hizmet türünü seçiniz. Yat atık alım hizm
 const CAYMA_YARDIM = 'Yat sahibi işi ticari olmayan amaçla yaptıran gerçek kişi (bireysel müşteri) olduğu için 6502 sayılı Kanun uygulanır: yat sahibinin cayma hakkı vardır ve cayma süresi dolmadan iş emri yalnız yat sahibinin erken başlama onayıyla verilir.';
 /** OZT-1: olay özetine yapıştırılmış "· Sigorta Durumu: …" parçasını ayırır (yat sahibi portalı bu biçimde kaydeder). */
 // Y-10 (K38): "· Bildirim Türü: …" iç eki de alıntıdan ayrılır (ayrı satırda gösterilir).
-export const ozetAyir = (x: string) => { const m = /\s*·\s*Sigorta Durumu:\s*([^·]+)/u.exec(x); const t = /\s*·\s*Bildirim Türü:\s*([^·]+)/u.exec(x); let metin = x; if (m) metin = metin.replace(m[0], ''); if (t) metin = metin.replace(t[0], ''); return { metin: metin.trim(), sigorta: m ? m[1]!.trim() : '', tur: t ? t[1]!.trim() : '' }; };
+// U2-041 (K41): iki ek birlikteyken ilk ek çıkarılınca ikinci ekin sondaki boşluğu kalmadığından "· Bildirim Türü: Hasar" başlıkta kalıyordu; ekler düzenli ifadeyle çıkarılır.
+export const ozetAyir = (x: string) => { const SG = /\s*·\s*Sigorta Durumu:\s*([^·]+)/u; const BT = /\s*·\s*Bildirim Türü:\s*([^·]+)/u; const m = SG.exec(x); const t = BT.exec(x); const metin = x.replace(SG, ' ').replace(BT, ' ').replace(/\s{2,}/g, ' '); return { metin: metin.trim(), sigorta: m ? m[1]!.trim() : '', tur: t ? t[1]!.trim() : '' }; };
 /** IEK-2 (CEO 31.12.2026): ihbar eksiklerinin satır içi formu (yalnız eksik olan alanlar; sigorta hasar dosya no açılış formundadır). */
 function IhbarEksikFormu({ id, eksik, yenile }: { id: string; eksik: string[]; yenile: () => unknown }) {
   const olayT = eksik.includes('Olay tarihi'); const olayY = eksik.includes('Olay yeri'); const sahip = eksik.includes('Yat sahibi'); const iletisim = sahip || eksik.some((x) => /iletişim/i.test(x));

@@ -791,7 +791,7 @@ function TeknikDurumEkIs({ isEmri, yap, gomulu = false }: { isEmri: string; yap:
       <FotografListesi id={`td-foto-${isEmri}`} etiket="Ek İş Fotoğrafları" degerler={foto} degis={setFoto} bagTuru="İş Emri" bagKimligi={isEmri} tur="Saha Fotoğrafı" kamera />
       {ekEksik && <Aciklama>Ek işi bildirmek için en az 10 karakterlik açıklama yazıp fotoğraf yükleyiniz.</Aciklama>}
     </>}
-    <EksikSatiri eylem="Kaydedilemez" eksik={[!not_.trim() && !ekVar && 'Teknik Durum Notu', ekVar && ek.trim().length < 10 && 'Ek İşin Açıklaması (En Az 10 Karakter)', ekVar && !foto.length && 'Ek İş Fotoğrafı'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={(!not_.trim() && !ekVar) || ekEksik} onClick={gonder}>{ekVar ? 'Ek İşi Bildir' : 'Notu Kaydet'}</button>
+    <EksikSatiri yan eylem="Kaydedilemez" eksik={[!not_.trim() && !ekVar && 'Teknik Durum Notu', ekVar && ek.trim().length < 10 && 'Ek İşin Açıklaması (En Az 10 Karakter)', ekVar && !foto.length && 'Ek İş Fotoğrafı'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={(!not_.trim() && !ekVar) || ekEksik} onClick={gonder}>{ekVar ? 'Ek İşi Bildir' : 'Notu Kaydet'}</button>
   </>;
   return gomulu ? <div className="ozet"><b>Teknik Durum ve Ek İş</b>{ic}</div> : <Blok baslik="Teknik Durum ve Ek İş">{ic}</Blok>;
 }

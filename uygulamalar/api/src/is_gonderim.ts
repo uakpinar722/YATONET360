@@ -53,7 +53,8 @@ export async function gonderilenler(db: Pool | PoolClient, kartlar: string[], di
     for (const x of r.rows) l.push({ rol: x.rol ?? 'İlgili Makam', kisi: x.kisi ?? null, baslik: x.baslik, kart: x.kimlik, tur: x.tur, dosyaNo: x.dosya_no ?? null, yat: x.yat_adi ?? null, bende: Boolean(x.bende), benimRolum: x.bende ? x.rol ?? null : null });
   }
   if (dis.length) {
-    const r = await db.query(`SELECT h.kimlik, h.kullanici_grubu, h.ad_soyad, (SELECT k.ticari_unvan FROM kurulus_kullanici kk JOIN kurulus k ON k.kimlik = kk.kurulus_ref WHERE kk.kullanici_ref = h.kimlik LIMIT 1) unvan
+    const r = await db.query(`SELECT h.kimlik, h.kullanici_grubu, h.ad_soyad, coalesce((SELECT k.ticari_unvan FROM kurulus_kullanici kk JOIN kurulus k ON k.kimlik = kk.kurulus_ref WHERE kk.kullanici_ref = h.kimlik LIMIT 1), (SELECT sk.sigortaci_adi FROM sigorta_kullanici sk WHERE sk.kullanici_ref = h.kimlik)) unvan,
+        EXISTS (SELECT 1 FROM sigorta_kullanici sk WHERE sk.kullanici_ref = h.kimlik) sirketli /* U2-029 (K41): sigorta grubunda şirkete bağlı hesap Sigorta Şirketi, bağlı olmayan Sigorta Eksperidir (T3-219) */
       FROM kullanici_hesabi h WHERE h.kimlik = ANY($1::text[]) AND h.kullanici_grubu NOT IN ('LGM İç Rolü', 'Sistem/Hizmet Hesabı')`, [[...new Set(dis.map((d) => d.kullanici))]]);
     const h = new Map(r.rows.map((x) => [x.kimlik as string, x]));
     const gorulen = new Set<string>();
@@ -61,7 +62,7 @@ export async function gonderilenler(db: Pool | PoolClient, kartlar: string[], di
       const x = h.get(d.kullanici); if (!x) continue;
       const kisi = (x.unvan ?? x.ad_soyad ?? null) as string | null; const anahtar = `${kisi}|${d.baslik}`;
       if (gorulen.has(anahtar)) continue; gorulen.add(anahtar); // aynı firmanın birden çok kullanıcısına giden aynı iş tek satır
-      l.push({ rol: disGrupAdi(String(x.kullanici_grubu)), kisi, baslik: d.baslik });
+      l.push({ rol: /Sigorta/.test(String(x.kullanici_grubu)) ? (x.sirketli ? 'Sigorta Şirketi' : 'Sigorta Eksperi') : disGrupAdi(String(x.kullanici_grubu)), kisi, baslik: d.baslik });
     }
   }
   return l;
