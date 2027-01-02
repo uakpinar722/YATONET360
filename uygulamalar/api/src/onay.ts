@@ -166,7 +166,12 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const baglanti = `${b.webAdresi}/#onay=${(i.params as { belirtec: string }).belirtec}`;
     const metin = await metinGetir(b.db, 'ONY-20', t.dil, { kod, code: kod, 'bağlantı': baglanti, link: baglanti });
-    if (eposta) await b.eposta.gonder(t.eposta, metin);
+    if (eposta) { // KOD-2 (CEO 02.01.2027): e-posta SMS biçiminde tek satır değil; alıcının üslubuyla hitaplı ve nazik (müşteri) ya da saygılı ve net (çözüm ortağı) gövde
+      const ke = await import('./kod_eposta.js');
+      const grup = t.alici_kullanici_ref ? ((await b.db.query(`SELECT kullanici_grubu FROM kullanici_hesabi WHERE kimlik = $1`, [t.alici_kullanici_ref])).rows[0]?.kullanici_grubu as string | undefined) : undefined;
+      const e = await ke.kodEpostasi(b.db, { kod, uslup: grup ? ke.kodUslubu(grup) : 'musteri', amac: 'onay', ad: t.alici_ad, baglanti, gecerlilikDk: KOD_DK, dil: t.dil === 'en' ? 'en' : 'tr' });
+      await b.eposta.gonder(t.eposta, e.metin, undefined, e.konu);
+    }
     else {
       try { await b.sms.gonder(t.telefon, metin); } catch (e) {
         // ALT-5, YG-1952: tek sağlayıcı kesilince kod e-postayla istenebilir; kesinti görünür olur.

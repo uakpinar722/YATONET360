@@ -315,7 +315,8 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     cerezYaz(y, b, bel);
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await smsKoduEklePortal(b.db, [o.kimlik, ozet(o.kimlik + kod), KURAL.smsKodGecerlilikDk]);
-    const kanal = await (await import('./bildirim.js')).girisKoduGonder(b, n.telefon, h.e_posta, `YATONET 360 doğrulama kodunuz: ${kod}. LGM kod sormaz; kodu kimseyle paylaşmayınız.`);
+    const ke = await import('./kod_eposta.js'); // KOD-2: yat sahibine e-posta en nazik hizmet diliyle
+    const kanal = await (await import('./bildirim.js')).girisKoduGonder(b, n.telefon, h.e_posta, `YATONET 360 doğrulama kodunuz: ${kod}. LGM kod sormaz; kodu kimseyle paylaşmayınız.`, await ke.kodEpostasi(b.db, { kod, uslup: 'musteri', amac: 'giris', ad: h.ad_soyad, gecerlilikDk: KURAL.smsKodGecerlilikDk }));
     if (!kanal) { const sb = await import('./sirket_bilgisi.js'); return y.code(503).send({ hata: `SMS şu anda gönderilemiyor. ${sb.cumleBasi(await sb.kurumsalHatMetni(b.db))} aramanızı rica ederiz.` }); } // DSH-1
     return { asama: 'kod', yontem: 'sms', kurulumGerekli: false, smsAcik: true, kanal };
   });

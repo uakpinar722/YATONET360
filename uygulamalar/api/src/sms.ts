@@ -15,7 +15,7 @@ export class DenemeKutusu implements SmsGonderici, EpostaGonderici {
     if (process.env.YATONET_ORTAM === 'uretim') throw new Error('Deneme kutusu üretimde kullanılamaz');
     const ekler = Array.isArray(ek) ? ek : undefined;
     this.gidenler.push({ telefon, metin, ekler });
-    if (this.dosya) appendFileSync(this.dosya, `${new Date().toISOString()} ${telefon} ${metin}\n`);
+    if (this.dosya) appendFileSync(this.dosya, `${new Date().toISOString()} ${telefon} ${metin.replace(/\r?\n/g, ' ⏎ ')}\n`); // KOD-2: çok satırlı e-posta günlükte tek satır (Giden İletiler her satırı ayrı ileti sanıyordu)
   }
 }
 export const denemeEpostaKutusu = () => new DenemeKutusu(join(KOK, '.araclar', 'eposta_kutusu.txt'));

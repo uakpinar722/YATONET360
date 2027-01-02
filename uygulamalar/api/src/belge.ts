@@ -458,7 +458,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     if (!p) return y.code(410).send({ hata: GECERSIZ });
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const t = await b.db.query(`UPDATE paylasim_baglantisi SET kod_ozeti = $2, kod_bitis = now() + make_interval(mins => $3::int) WHERE kimlik = $1 AND iptal_zamani IS NULL AND (kod_bitis IS NULL OR kod_bitis < now() + make_interval(mins => $3::int - 1))`, [p.kimlik, ozet(kod), PAYLASIM_KOD_DK]);
-    if (t.rowCount) await b.eposta.gonder(p.alici_eposta, `Belge erişim kodunuz ${kod}. Kodu kimseyle paylaşmayınız; LİMİT GLOBAL MARINE kodunuzu hiçbir zaman sormaz.`);
+    if (t.rowCount) { const ke = await import('./kod_eposta.js'); const e = await ke.kodEpostasi(b.db, { kod, uslup: 'musteri', amac: 'belge', gecerlilikDk: PAYLASIM_KOD_DK }); await b.eposta.gonder(p.alici_eposta, e.metin, undefined, e.konu); } // KOD-2: paylaşım alıcısı dış taraftır; en nazik dil
     const [ad, alan] = p.alici_eposta.split('@');
     return { belge: p.ad, alici: `${ad.slice(0, 2)}***@${alan}`, izin: p.izin };
   });

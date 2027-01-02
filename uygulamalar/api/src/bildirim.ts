@@ -366,11 +366,12 @@ export async function smsKesintisiBildir(db: Db): Promise<void> {
 }
 
 /** V-258: giriş kodu SMS'le gider; SMS hata verirse kayıtlı e-postaya gider. İkisi de yoksa null. */
-export async function girisKoduGonder(b: Pick<Baglam, 'db' | 'sms' | 'eposta'>, telefon: string, eposta: string | null | undefined, metin: string): Promise<'SMS' | 'E-posta' | null> {
+/** KOD-2 (CEO 02.01.2027): SMS kısa metinle gider; SMS gitmezse e-posta nazik gövdeyle (kod_eposta.ts) ve konuyla gider. epostaIcerik verilmezse SMS metni kullanılır. */
+export async function girisKoduGonder(b: Pick<Baglam, 'db' | 'sms' | 'eposta'>, telefon: string, eposta: string | null | undefined, metin: string, epostaIcerik?: { konu: string; metin: string }): Promise<'SMS' | 'E-posta' | null> {
   try { await b.sms.gonder(telefon, metin, 'Doğrulama Kodu'); return 'SMS'; } catch {
     await smsKesintisiBildir(b.db);
     if (!eposta) return null;
-    await b.eposta.gonder(eposta, metin); return 'E-posta';
+    await b.eposta.gonder(eposta, epostaIcerik?.metin ?? metin, undefined, epostaIcerik?.konu); return 'E-posta';
   }
 }
 
