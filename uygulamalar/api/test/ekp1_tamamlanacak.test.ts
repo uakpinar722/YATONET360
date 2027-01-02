@@ -67,6 +67,9 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
       expect(isEmriAdi('LGM-2027-01-0001-KN02')).toBe('Survey Work Order (No: 2)'); expect(kayitAdi('LGM-2027-01-0001-HK01')).toBe('Progress Payment');
       // ÇEV-K44-Ö2 (K45): kadar() saf yardımcı olarak bicim.ts'te; İngilizce ekranda "by GG.AA.YYYY · SS:DD".
       expect(kadar('2027-01-05T13:01:00Z')).toBe('by 05.01.2027 · 16:01');
+      // ÇEV-K44-Ö4 (K45): İngilizcede "Expected from you:" öneki yok; öneksiz yazılan beklenen cümleler büyük harfle başlar. Türkçe önek aynen.
+      expect(readFileSync(join(WEB, 'DisAna.tsx'), 'utf8')).toContain("{x.yalin || etkinDil() === 'en' ? null : <>{'Sizden beklenen:'}{' '}</>}");
+      for (const m of ['yatınıza erişim ve kurtarma için izninizi rica ediyoruz.', 'teslim randevunuzu belirleyip yatınızı teslim almanızı rica ederiz.']) expect(yerel(m)).toMatch(/^We kindly ask /);
     } finally { sozlukYukle({}); }
     expect(etkinDil()).toBe('tr');
     expect(veIle(['Boy', 'Marka'])).toBe('Boy ve Marka'); expect(virgulle(['Boy', 'Marka'])).toBe('Boy, Marka');

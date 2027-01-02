@@ -22,7 +22,8 @@ export interface DisIs { anahtar: string; dosyaNo?: string | null; yat?: string 
  */
 const IsMetni = ({ x }: { x: DisIs }) => {
   const b = etkinDil() === 'en' ? x.beklenen : noBolme(x.beklenen);
-  return x.dosyaNo ? <>{noBolme(`${dosyaEt(x.dosyaNo, x.yat)} · `)}{x.yalin ? null : <>{'Sizden beklenen:'}{' '}</>}{b}</> : <>{b}</>;
+  // ÇEV-K44-Ö4 (K45): İngilizce ekranda "Expected from you:" öneki yazılmaz; rica cümlesi ("We kindly ask …") tek başına yeterli, önek tekrar oluyordu. Türkçe önek aynen.
+  return x.dosyaNo ? <>{noBolme(`${dosyaEt(x.dosyaNo, x.yat)} · `)}{x.yalin || etkinDil() === 'en' ? null : <>{'Sizden beklenen:'}{' '}</>}{b}</> : <>{b}</>;
 };
 
 /** K28 son zaman ifadesi; ÇEV-K44-Ö2 (K45): saf yardımcı olarak bicim.ts'te (birim testle denetlenir). Mevcut çağıranlar için buradan da verilir. */
