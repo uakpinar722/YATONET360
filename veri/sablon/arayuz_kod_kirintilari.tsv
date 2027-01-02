@@ -39,3 +39,4 @@ t.plan
 0) return istek
 si-satir si-acil-satir{}{}
 btn2 kucuk birincil si-acil-ac{}
+(c?.parentElement?.closest

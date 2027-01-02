@@ -71,9 +71,10 @@ export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, ci
   if (!eksik.length || kayitSonrasi || bosaldi) return <span ref={capa} className="eksik-capa" hidden />;
   if (!deneme) {
     // Y-04 (K38): kapalı düğmenin yanında kısa ve nazik not (yazılmakta olan alan hariç); iç kullanıcıda yalnız kullanılan formda.
+    // ÇEV-1 (K43): seçiniz/doldurunuz fiili ayrı kalıpta; tek kalıpta fiil yer tutucuya düşüp İngilizce ekranda Türkçe kalıyordu.
     const gorunen = eksik.filter((x) => !odak || !(odak === x || odak.startsWith(x) || x.startsWith(odak)));
     if (!dugmeKapali || !gorunen.length || ((u0 === 'ic' || yan) && !dokunuldu)) return <span ref={capa} className="eksik-capa" hidden />;
-    const m = u0 === 'musteri' ? `Devam edebilmeniz için lütfen şunları ${secim ? 'seçiniz' : 'doldurunuz'}: ${veIle(gorunen)}.` : u0 === 'ortak' ? `Göndermek için gerekli bilgiler: ${veIle(gorunen)}.` : `Eksik: ${veIle(gorunen)}.`;
+    const m = u0 === 'musteri' ? (secim ? `Devam edebilmeniz için lütfen şunları seçiniz: ${veIle(gorunen)}.` : `Devam edebilmeniz için lütfen şunları doldurunuz: ${veIle(gorunen)}.`) : u0 === 'ortak' ? `Göndermek için gerekli bilgiler: ${veIle(gorunen)}.` : `Eksik: ${veIle(gorunen)}.`;
     return <><span ref={capa} className="eksik-capa" hidden /><span className="eksik-ipucu">{m}</span></>;
   }
   // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").

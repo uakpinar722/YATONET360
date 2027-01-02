@@ -6155,3 +6155,36 @@ Onayınız için teşekkür ederiz.	Thank you for your approval.
 Kararınız iletildi; teşekkür ederiz.	Your decision has been submitted; thank you.	
 Haftalık Operasyon Toplantısı her Pazartesi saat 10:00’da yapılır; önerilen tarih bir sonraki Pazartesidir.	The Weekly Operations Meeting is held every Monday at 10:00; the suggested date is the next Monday.	
 Yıllık Gözden Geçirme Mart ayında yapılır; olağan genel kurul hesap dönemi sonundan itibaren 3 ay içinde (31 Mart’a kadar) yapılır.	The Annual Review is held in March; the ordinary general assembly is held within 3 months of the end of the financial year (by 31 March).	
+Bilgi: onay sırası henüz sizde değil; gerekirse gerekçeyle Kademeyi Atla diyebilirsiniz.	Note: it is not yet your turn to approve; if necessary, you can select Skip Level with a reason.	
+Yeniden Dene	Try Again	
+Sıradaki Diğer İşleriniz	Your Other Upcoming Tasks	
+Arşivde	Archived	
+Teklif İstenecek Firma	Firm to Be Asked for a Quotation	
+Gizli bölümlerde hiçbir bilgi silinmez. Kaydı olmayan koşullu bölümler (ör. Teknik Kabul, Teslim Süresi, Dış Gönderim Teyidi) kayıt oluşunca görünür.	No information in hidden sections is deleted. Conditional sections without a record (e.g. Technical Acceptance, Delivery Time, External Sending Confirmation) appear once a record is created.	
+Dosyada keşif firması bulunmadığından teklif isteği seçtiğiniz firmaya gider. Program yatın bulunduğu bölgeye ve hasarın branşına en uygun firmayı önerdi; gerekirse değiştiriniz.	As there is no survey company on the file, the quotation request goes to the firm you select. The program has suggested the most suitable firm for the region where the yacht is located and the branch of the damage; change it if necessary.	
+Bu şirket kayıtlıdır ancak durumu {}; bu yüzden listede görünmez. Etkinleştirilmesi için ilgili uzmana bir kez iş düşer.	This company is registered but its status is {}; therefore it does not appear in the list. A one-time task is assigned to the relevant specialist to activate it.	
+Teslim kaydedildi: {}	Delivery recorded: {}	
+Teslim Alan: {}	Received by: {}	
+Devam edebilmeniz için lütfen şunları seçiniz: {}.	To continue, we kindly ask you to select the following: {}.	
+Devam edebilmeniz için lütfen şunları doldurunuz: {}.	To continue, we kindly ask you to fill in the following: {}.	
+Göndermek için gerekli bilgiler: {}.	Information required for sending: {}.	
+Miktarları Rapordan Al	Take Quantities from the Report	
+"{}" kalemi (Teknik Raporda yok; tekliften çıkarılması gerekir)	item "{}" (not in the Technical Report; it needs to be removed from the quotation)	
+teklifin {}. kaleminin açıklaması	description of quotation item {}	
+teklifin {}. kaleminin birimi	unit of quotation item {}	
+teklifin {}. kaleminin miktarı{}	quantity of quotation item {}{}	
+teklifin {}. kaleminin birim fiyatı (en çok 1.000.000,00 EUR)	unit price of quotation item {} (at most 1.000.000,00 EUR)	
+teklifin {}. kaleminin birim fiyatı (EUR)	unit price of quotation item {} (EUR)	
+{} (rapor {}, teklif {})	{} (report {}, quotation {})	
+Mülkiyet ve Yat Üzerindeki Kısıtlamalar	Ownership and Restrictions on the Yacht	
+Hazırlanıyor…	Preparing…	
+Şu anda görüntülenemiyor; dilerseniz Dosya Sorumlunuzdan rica edebilirsiniz.	This cannot be displayed at the moment; if you wish, you may kindly request it from your File Manager.	
+Koşullu Başlanabilir için önce sapma gerekçesini yazınız.	To select Can Start Conditionally, please first enter the reason for the deviation.	
+Gelen tahsilat sıfırdan büyük olmalıdır. Tahsilat henüz gelmediyse yukarıdaki kutuyu işaretleyiniz.	The collection received must be greater than zero. If the collection has not been received yet, please tick the box above.	
+Miktar sıfırdan büyük olmalıdır; lütfen düzeltiniz.	The quantity must be greater than zero; please correct it.	
+Fatura tarihi Fatura Düzenleme Bildirimindeki tarihtir; değiştirilmez.	The invoice date is the date in the Invoice Issuance Notice; it cannot be changed.	
+Acil iş emrine yanıtınızı{} iletmenizi rica ederiz.	We kindly ask you to send your response to the urgent work order{}.	
+{} uygunsuzluk kaydına	{} nonconformity record	
+{} hakedişi	{} progress payment	
+Ön koşullar: {}.	Prerequisites: {}.	
+Fiyat Teklifi (PDF) · {}	Price Quotation (PDF) · {}	
