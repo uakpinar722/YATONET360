@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Ben } from './api';
+import { oturumSinyali, type Ben } from './api';
 import { dosyaEt } from './bicim';
 import { isEmriAdli } from './Yazim';
 import { disAc, ihbaraGit, konumaGit } from './DosyaBag';
@@ -77,7 +77,7 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   const ekle = (yeni: YeniIs[]) => { const kapali = new Set(kapaliOku()); setL((o) => { const var0 = new Set(o.map((x) => x.kimlik)); const e = yeni.filter((x) => !var0.has(x.kimlik) && !kapali.has(x.kimlik)); return e.length ? [...e, ...o] : o; }); };
   useEffect(() => {
     let dur = false;
-    const sor = () => { if (document.hidden) return; void fetch(`/api/is/yeni${son.current ? `?son=${encodeURIComponent(son.current)}` : ''}`, { credentials: 'same-origin' }).then((y) => (y.ok ? y.json() as Promise<{ simdi: string; isler: YeniIs[] }> : Promise.reject(new Error(String(y.status))))).then((r) => { if (dur) return; son.current = r.simdi; ekle(r.isler); }).catch(() => { /* yoklama sessizdir; sonraki turda yeniden denenir */ }); };
+    const sor = () => { if (document.hidden) return; void fetch(`/api/is/yeni${son.current ? `?son=${encodeURIComponent(son.current)}` : ''}`, { credentials: 'same-origin', signal: oturumSinyali() /* P-6 */ }).then((y) => (y.ok ? y.json() as Promise<{ simdi: string; isler: YeniIs[] }> : Promise.reject(new Error(String(y.status))))).then((r) => { if (dur) return; son.current = r.simdi; ekle(r.isler); }).catch(() => { /* yoklama sessizdir; sonraki turda yeniden denenir */ }); };
     sor(); const z = setInterval(sor, YOKLAMA_MS);
     const g = () => { if (!document.hidden) sor(); }; document.addEventListener('visibilitychange', g);
     return () => { dur = true; clearInterval(z); document.removeEventListener('visibilitychange', g); };
@@ -100,7 +100,7 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   useEffect(() => {
     if (lgm) return undefined;
     const bl = l.map((x) => x.kimlik).filter((x) => /^[0-9a-f-]{36}$/i.test(x)); if (!bl.length) return undefined;
-    const sor = () => void fetch('/api/is/acik', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ bildirimler: bl }) })
+    const sor = () => void fetch('/api/is/acik', { method: 'POST', credentials: 'same-origin', signal: oturumSinyali() /* P-6 */, headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ bildirimler: bl }) })
       .then((y) => (y.ok ? y.json() as Promise<{ biten?: string[] }> : Promise.reject(new Error(String(y.status)))))
       .then((r) => { const biten = r.biten ?? []; if (biten.length) { kapaliYaz([...kapaliOku(), ...biten]); setL((o) => o.filter((x) => !biten.includes(x.kimlik))); } })
       .catch(() => { /* sessiz; sonraki turda yeniden */ });
@@ -109,7 +109,7 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   useEffect(() => {
     const kartlar = l.map((x) => x.kart).filter((x): x is string => Boolean(x && /^[0-9a-f-]{36}$/i.test(x)));
     if (!lgm || !kartlar.length) return undefined;
-    const sor = () => void fetch('/api/is/acik', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ kartlar }) })
+    const sor = () => void fetch('/api/is/acik', { method: 'POST', credentials: 'same-origin', signal: oturumSinyali() /* P-6 */, headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ kartlar }) })
       .then((y) => (y.ok ? y.json() as Promise<{ acik: string[] }> : Promise.reject(new Error(String(y.status)))))
       .then((r) => { const acik = new Set(r.acik); const biten = l.filter((x) => x.kart && kartlar.includes(x.kart) && !acik.has(x.kart)).map((x) => x.kimlik); if (biten.length) { kapaliYaz([...kapaliOku(), ...biten]); setL((o) => o.filter((x) => !biten.includes(x.kimlik))); } })
       .catch(() => { /* sessiz; sonraki turda yeniden */ });
@@ -122,7 +122,7 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   useEffect(() => { if (!enYeni || !lgm || window.matchMedia?.('(max-width: 760px)').matches) return undefined; setAcik(true); const z = setTimeout(() => setAcik(false), 8000); return () => clearTimeout(z); }, [enYeni]);
   useEffect(() => { document.body.classList.toggle('ib-var', l.length > 0); return () => document.body.classList.remove('ib-var'); }, [l.length > 0]);
   // K35 (CEO 02.01.2027): dış kullanıcıda sayaç yalnız işlem bekleyen bildirimleri sayar; liste açılınca bilgi bildirimleri görülmüş (okunmuş) sayılır ve sonraki yoklamada kalkar.
-  useEffect(() => { if (lgm || !acik) return; const bilgi = l.filter((x) => !x.islem).map((x) => x.kimlik); if (bilgi.length) void fetch('/api/bildirimler/gorulen', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ kimlikler: bilgi }) }).catch(() => {}); }, [acik, lgm, l.map((x) => x.kimlik).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (lgm || !acik) return; const bilgi = l.filter((x) => !x.islem).map((x) => x.kimlik); if (bilgi.length) void fetch('/api/bildirimler/gorulen', { method: 'POST', credentials: 'same-origin', signal: oturumSinyali() /* P-6 */, headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ kimlikler: bilgi }) }).catch(() => {}); }, [acik, lgm, l.map((x) => x.kimlik).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   const islemSay = lgm ? l.length : l.filter((x) => x.islem).length; const sayac = islemSay || l.length;
   if (!l.length) return null;
   const etiket = lgm ? 'Yeni İş' : 'Yeni Bildirim';

@@ -1,8 +1,8 @@
 import { Anket } from './Memnuniyet';
 import { AydinlatmaAcik } from './AydinlatmaAcik';
 import { RandevuTeyit } from './RandevuTeyit';
-import { useEffect, useState } from 'react';
-import { ApiHatasi, istek, kuyrukSahibi, type Ben } from './api';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { ApiHatasi, istek, kuyrukSahibi, oturumuYenile, type Ben } from './api';
 import { BelgeDogrula, PaylasimAc } from './Genel';
 import { Giris } from './Giris';
 import { ParolaYenile } from './Hesabim';
@@ -27,6 +27,8 @@ export function Uygulama() {
   const [ben, setBen] = useState<Ben | null>(null);
   const [hazir, setHazir] = useState(false);
   useEffect(() => { kuyrukSahibi(ben?.kimlik ?? null); }, [ben?.kimlik]); // DNT-83
+  // P-6 (KLC-1): çıkışta kesilen oturum sinyali, önceki kullanıcının paneli kaldırıldıktan sonra (yerleşim aşaması, giriş ekranının isteklerinden önce) yenilenir.
+  useLayoutEffect(() => { if (!ben) oturumuYenile(); }, [ben]);
   const [davet, setDavet] = useState(davetBelirteci);
   const [parola, setParola] = useState(() => /^#parola=(.+)$/.exec(location.hash)?.[1] ?? null);
   // Adımlar bu oturumda başladıysa son "Hesabınız Hazır" ekranı da gösterilir.
@@ -65,5 +67,5 @@ export function Uygulama() {
   if (!ben) return <Giris girdi={yenile} />;
   if (adimda) return <IlkAdimlar ben={ben} bitti={() => { setAdimda(false); void yenile(); }} />;
   if (ben.dil === 'en' && !ben.eksik.length && !ceviriHazir) return null;
-  return <><PaylasimAl ben={ben} /><Panel ben={ben} cikti={() => setBen(null)} /></>; // YG-501: paylaş menüsünden gelen
+  return <><PaylasimAl ben={ben} /><Panel key={ben.kimlik} /* P-6: oturum değişince önceki kullanıcının sayfaları ve zamanlayıcıları kapanır */ ben={ben} cikti={() => setBen(null)} /></>; // YG-501: paylaş menüsünden gelen
 }

@@ -127,7 +127,11 @@ async function yolAc(T, tanim) {
     if (Y.kisi === k) return Y.p;
     const p = Y.p; const kisi = KISI[k]; if (!kisi) throw new Error(`tanımsız kişi: ${k}`);
     const onceki = Y.kisi; const oncekiDosya = Y.acikDosyaNo;
-    await Y.beklenenHata([401], async () => {
+    // P-6 (K47): çıkıştan sonra önceki kullanıcının ekranı istek atmamalı. Yalnız giriş ekranının oturum yoklaması (GET /api/ben → 401) beklenir;
+    // başka her 401 sayfa olayı olarak adımı KALDI yapar ve ayrıca P-6 bulgusu yazılır.
+    const eski401 = []; const say = (r) => { if (r.status() === 401 && !/\/api\/ben(\?|$)/.test(r.url())) eski401.push(`${r.request().method()} ${r.url().replace(WEB, '')}`); };
+    p.on('response', say);
+    try { await Y.beklenenHata([401], async () => {
       if (onceki) {
         const c = p.locator('header button.cikis');
         if (await c.count()) { await c.first().click(); } else await p.goto(WEB, { waitUntil: 'load' });
@@ -140,7 +144,8 @@ async function yolAc(T, tanim) {
       await p.locator('#dg-kod').waitFor({ state: 'detached', timeout: 25000 }).catch(() => { throw new Kaldi(`${kisi.ad} girişi tamamlanmadı`); });
       await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
       await bekle(800);
-    }, /\/api\//);
+    }, /\/api\/ben(\?|$)/); } finally { p.off('response', say); }
+    if (eski401.length) Y.bulgu(`P-6: ${onceki ? `${KISI[onceki].ad} çıkış yaptıktan sonra` : 'ilk açılışta'} ${eski401.length} istek 401 aldı (${eski401.slice(0, 3).join(', ')})`, 'çıkışta açık sayfalar ve zamanlayıcılar kapanmalı, istek gitmemeli');
     Y.kisi = k; Y.acikDosyaNo = null;
     // SCK-1: aynı sekmede başka kullanıcı girince önceki kullanıcının açık dosyası açılmamalı.
     if (oncekiDosya) {

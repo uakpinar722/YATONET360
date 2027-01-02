@@ -16,7 +16,7 @@ import { TakilanAdim } from './TakilanAdim';
 import { useSayfa } from './Sayfalama';
 import { RolTanimi } from './RolTanimi';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { istek, type Ben } from './api';
+import { cikisIstegi, istek, oturumuKes, type Ben } from './api';
 import { ayrintiGeri } from './geriYakala';
 import { DestekSayfasi } from './Destek';
 import { Bildirimler, Bugun, type BugunVeri } from './Bugun';
@@ -250,7 +250,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           <Hatirlatma />{/* CEO 16.12.2026; SDE-2 (CEO 01.01.2027): ekran ortasında yalnız toplantı, iş hatırlatması sağ alttaki iş kartında */}
           <ZorunluUyari />{/* CEO 16.12.2026: zorunlu alan boşken kapalı düğmeye basılınca uyarı */}
           <button className="hap" onClick={() => git('yardim')}>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</button>
-          <button className="cikis" onClick={() => void istek('/kimlik/cikis', {}).finally(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'cikis' })); cikti(); })}>Çıkış</button>
+          <button className="cikis" onClick={() => { oturumuKes(); /* P-6 (KLC-1): açık sayfaların istekleri hemen kesilir */ void cikisIstegi().finally(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'cikis' })); cikti(); }); }}>Çıkış</button>
         </div>
       </header>
       <div className="ara-satir">

@@ -10,6 +10,19 @@ const dinleyiciler = new Set<(n: number) => void>();
 const bildir = () => dinleyiciler.forEach((d) => d(bekleyen));
 export function bekleyenDinle(d: (n: number) => void) { dinleyiciler.add(d); return () => { dinleyiciler.delete(d); }; }
 
+/**
+ * P-6 (KLC-1): oturum sinyali. Çıkışta (oturumuKes) açık sayfaların uçuştaki ve sıradaki istekleri iptal edilir; sinyal kesikken yeni istek gönderilmez
+ * (önceki kullanıcının ekranı çıkıştan sonra 401 yağmuru üretmez). Panel kapanıp giriş ekranı geldiğinde (Uygulama) oturumuYenile yeni sinyal açar.
+ * İptal edilen istek ApiHatasi(0) olur: yeniden denenmez, çevrimdışı kuyruğa alınmaz.
+ */
+let oturumDenetim = new AbortController();
+const OTURUM_KAPANDI = 'Oturum kapatıldı.';
+export const oturumSinyali = () => oturumDenetim.signal;
+export function oturumuKes() { oturumDenetim.abort(); }
+export function oturumuYenile() { if (oturumDenetim.signal.aborted) oturumDenetim = new AbortController(); }
+/** P-6: çıkış isteği kesik oturum sinyalinden bağımsız gider. */
+export const cikisIstegi = () => fetch('/api/kimlik/cikis', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Yatonet': '1' }, body: '{}', credentials: 'same-origin' }).then(() => undefined, () => undefined);
+
 /** YG-1310: kayıt isteği işlem anahtarı taşır; ağ hatasında aynı anahtarla bir kez yeniden denenir ve sunucu ilk yanıtı döner. Aynı anda gelen özdeş istek (çift tıklama) tek istek olarak gider. */
 const ucustakiler = new Map<string, Promise<unknown>>();
 export function istek<T>(yol: string, govde?: object): Promise<T> {
@@ -21,12 +34,14 @@ export function istek<T>(yol: string, govde?: object): Promise<T> {
   ucustakiler.set(iz, p); return p;
 }
 async function gonder<T>(yol: string, govde?: object, anahtar?: string): Promise<T> {
+  const sinyal = oturumDenetim.signal; if (sinyal.aborted) throw new ApiHatasi(0, OTURUM_KAPANDI); // P-6
   bekleyen++; bildir();
   try {
     const y = await fetch('/api' + yol, govde
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Yatonet': '1', ...(anahtar ? { 'X-Islem-Anahtari': anahtar } : {}) }, body: JSON.stringify(govde), credentials: 'same-origin' }
-      : { credentials: 'same-origin' }).catch((e: unknown) => { if (govde) throw e; throw new ApiHatasi(0, 'Sunucuya ulaşılamadı; bağlantı gelince yeniden deneyiniz.'); }); // EKS-5: tarayıcının İngilizce ağ hatası metni gösterilmez
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Yatonet': '1', ...(anahtar ? { 'X-Islem-Anahtari': anahtar } : {}) }, body: JSON.stringify(govde), credentials: 'same-origin', signal: sinyal }
+      : { credentials: 'same-origin', signal: sinyal }).catch((e: unknown) => { if (sinyal.aborted) throw new ApiHatasi(0, OTURUM_KAPANDI); if (govde) throw e; throw new ApiHatasi(0, 'Sunucuya ulaşılamadı; bağlantı gelince yeniden deneyiniz.'); }); // EKS-5: tarayıcının İngilizce ağ hatası metni gösterilmez
     const j = await y.json().catch(() => ({}));
+    if (sinyal.aborted) throw new ApiHatasi(0, OTURUM_KAPANDI); // P-6: yanıt çıkıştan sonra geldiyse işlenmez
     // YG-1402: sunucu hatasında destek için kısa ilişki kodu gösterilir (teknik ayrıntı gösterilmez; olay sunucu günlüğünde kodla kayıtlıdır).
     if (!y.ok && y.status === 409 && j.cakisma) window.dispatchEvent(new CustomEvent('kayit-cakismasi', { detail: j.hata })); // YG-1382
     if (!y.ok && j.islem && j.hedef) window.dispatchEvent(new CustomEvent('takilan-adim', { detail: { hata: j.hata, islem: j.islem, hedef: j.hedef, yedekHedef: j.yedekHedef, oto: true } })); // YG-1386, YON-1: engel iletisi hedefe kendiliğinden götürür
