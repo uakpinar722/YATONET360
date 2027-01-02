@@ -73,7 +73,7 @@ export async function otomatikKabulKontrolu(c: Db, t: { kimlik: string; teklif_n
 
 gonderimIsleyici('Mutabakat Raporu', async (c, g) => {
   const gun = await parametre(c, 'mutabakat_itiraz_gun');
-  const r = (await c.query(`UPDATE sigorta_mutabakat_raporu SET durum = 'Gönderildi', gonderim_zamani = now(), itiraz_son = (now() AT TIME ZONE 'Europe/Istanbul')::date + $2::int WHERE kimlik = $1 AND durum = 'Hazır' RETURNING sigortaci_adi, donem, itiraz_son`, [g.nesne_kimligi, gun])).rows[0];
+  const r = (await c.query(`UPDATE sigorta_mutabakat_raporu SET durum = 'Gönderildi', gonderim_zamani = now(), itiraz_son = is_gunu_ekle((now() AT TIME ZONE 'Europe/Istanbul')::date, $2::int) /* RHB-2 (karar 128): 10 iş günü; Pazar ve resmî tatil sayılmaz */ WHERE kimlik = $1 AND durum = 'Hazır' RETURNING sigortaci_adi, donem, itiraz_son`, [g.nesne_kimligi, gun])).rows[0];
   if (!r) throw Object.assign(new Error('Rapor gönderilmiştir.'), { statusCode: 409 });
   await kartKapat(c, 'Sigorta Mutabakat Raporu', g.nesne_kimligi);
   const metin = await metinGetir(c, 'BLD-87', 'tr', { Kurum: r.sigortaci_adi, dönem: r.donem, 'itiraz son tarihi': gunAy(r.itiraz_son) });

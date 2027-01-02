@@ -179,6 +179,8 @@ describe('mutabakat (YG-456)', () => {
     expect((await o.sup.query(`SELECT durum FROM sigorta_mutabakat_raporu WHERE kimlik = $1`, [r[0].kimlik])).rows[0].durum).toBe('Hazır'); // ikili teyit bekler
     await o.ist('POST', `/api/sigorta-gonderim/${gr.json().gonderim}/teyit`, tid, { adim: 1 }); const g2 = await o.ist('POST', `/api/sigorta-gonderim/${gr.json().gonderim}/teyit`, tid, { adim: 2 }); expect(g2.statusCode, g2.body).toBe(200);
     expect((await o.sup.query(`SELECT durum, itiraz_son IS NOT NULL AS son FROM sigorta_mutabakat_raporu WHERE kimlik = $1`, [r[0].kimlik])).rows[0]).toEqual({ durum: 'Gönderildi', son: true });
+    // RHB-2 (karar 128, K42): itiraz süresi gönderim gününden itibaren 10 iş günü (Pazar ve resmî tatil sayılmaz).
+    expect((await o.sup.query(`SELECT itiraz_son = is_gunu_ekle((gonderim_zamani AT TIME ZONE 'Europe/Istanbul')::date, 10) AS dogru, (SELECT deger FROM sistem_parametresi WHERE kod = 'mutabakat_itiraz_gun')::int AS gun FROM sigorta_mutabakat_raporu WHERE kimlik = $1`, [r[0].kimlik])).rows[0]).toEqual({ dogru: true, gun: 10 });
     expect((await o.sup.query(`SELECT 1 FROM belge_uretim WHERE tur = 'Mutabakat Raporu' AND nesne = $1`, [r[0].kimlik])).rowCount).toBe(1);
     // YG-1571 (T-YG1571): sigorta kullanıcısı kendi raporunu görür ve satıra itiraz eder
     await o.sup.query(`INSERT INTO sigorta_kullanici (kullanici_ref, sigortaci_adi) VALUES ($1, 'Mutabık Sigorta') ON CONFLICT (kullanici_ref) DO UPDATE SET sigortaci_adi = EXCLUDED.sigortaci_adi`, [o.K.ds]);
