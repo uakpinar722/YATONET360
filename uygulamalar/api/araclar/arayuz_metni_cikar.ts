@@ -54,6 +54,9 @@ export function cikar(kaynak: string, jsx = true): string[] {
 export const ANA_SAYFA_BOLGELERI: { yer: 'web' | 'api'; dosya: string; capa: string }[] = [
   // Ana sayfa bileşenlerinin ortak kütüphanesi (Sizden beklenen, Sıradaki Diğer İşleriniz, izleyen tarafın durum cümleleri)
   { yer: 'web', dosya: 'DisAna.tsx', capa: '' },
+  // ÇEV-K44-Ö3 A (K45): dosya sayfasındaki Tamamlanacak Bilgiler paneli (grup adları, neden cümleleri, başlık, düğmeler) ve panele gelen malik cümleleri
+  { yer: 'web', dosya: 'tamamlanacak.ts', capa: '' }, { yer: 'web', dosya: 'TamamlanacakBilgiler.tsx', capa: '' },
+  { yer: 'api', dosya: 'yetkili_malik.ts', capa: 'export async function malikYonlendirmeleri(' },
   { yer: 'web', dosya: 'Portal.tsx', capa: 'export function YatSahibiAna(' }, // yat sahibi, temsilci, kurumsal müşteri
   { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function firmaBekleyenCumlesi(' }, { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function FirmaAna(' }, // çözüm ortağı (firma)
   { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function SigortaAna(' }, { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function MuhasebeAna(' },
@@ -86,7 +89,7 @@ export function bolge(kaynak: string, capa: string): string {
 const GORUNMEZ_ALAN = /\b(eylem|nesneTuru|sonuc|kanal|adres|className|key|kod|ony_kod|bag_turu|bagTuru|durum_kodu|liste|anahtar|sinif|renk)\s*[:=]\s*$/;
 
 /** Bölgedeki tırnaklı metinler (tek ve çift tırnak; satır aşmaz). Yorum ve şablon metni atlanır; şablondaki ${…} içi yeniden taranır. */
-export function tirnakliMetinler(kaynak: string): string[] {
+export function tirnakliMetinler(kaynak: string, sablonlar?: string[]): string[] {
   const l: string[] = []; let i = 0; const n = kaynak.length;
   const tara = (bitis: string | null) => {
     while (i < n) {
@@ -95,7 +98,14 @@ export function tirnakliMetinler(kaynak: string): string[] {
       if (c === '/' && s === '/') { const j = kaynak.indexOf('\n', i); i = j < 0 ? n : j; continue; }
       if (c === '/' && s === '*') { const j = kaynak.indexOf('*/', i + 2); i = j < 0 ? n : j + 2; continue; }
       if (c === '{' && bitis === '}') { i++; tara('}'); continue; }
-      if (c === '`') { i++; while (i < n && kaynak[i] !== '`') { if (kaynak[i] === '\\') i += 2; else if (kaynak[i] === '$' && kaynak[i + 1] === '{') { i += 2; tara('}'); } else i++; } i++; continue; }
+      // K45 (ÇEV-K44-Ö3): şablon metni de sırasıyla okunur (sablonlar verilirse ${…} yerine {} ile). Düzenli ifadeyle eşleme, değişkensiz SQL şablonundan sonra
+      // ters tırnakları yanlış eşliyordu (yetkili_malik.ts "Yat belgesindeki malik ({}) …" cümlesi bu yüzden alınmıyordu).
+      if (c === '`') {
+        const bas = i; let m = ''; i++;
+        while (i < n && kaynak[i] !== '`') { if (kaynak[i] === '\\') { m += kaynak[i + 1]; i += 2; } else if (kaynak[i] === '$' && kaynak[i + 1] === '{') { i += 2; tara('}'); m += '{}'; } else m += kaynak[i++]; }
+        i++; if (sablonlar && m.includes('{}') && !ingilizceDal(kaynak, bas)) sablonlar.push(m);
+        continue;
+      }
       if (c === "'" || c === '"') {
         let j = i + 1; let m = '';
         while (j < n && kaynak[j] !== c && kaynak[j] !== '\n') { if (kaynak[j] === '\\') { m += kaynak[j + 1]; j += 2; } else m += kaynak[j++]; }
@@ -134,15 +144,17 @@ export function anaSayfaMetinleri(): string[] {
   const l = new Set<string>();
   for (const b of ANA_SAYFA_BOLGELERI) {
     const kaynak = readFileSync(join(KOK, 'uygulamalar', b.yer, 'src', b.dosya), 'utf8'); const k = bolge(kaynak, b.capa);
-    for (const m of tirnakliMetinler(k)) if (gorunurMetinMi(m)) l.add(m.replace(/\s+/g, ' ').trim());
+    const sablonlar: string[] = [];
+    for (const m of tirnakliMetinler(k, sablonlar)) if (gorunurMetinMi(m)) l.add(m.replace(/\s+/g, ' ').trim());
     if (b.yer === 'web') for (const m of ifadeKomsusuMetinler(k)) l.add(m);
-    if (b.yer === 'api') for (const m of cikar(k, false)) l.add(m); // web bölgesinin JSX ve şablon metinleri dosya taramasında zaten alınır
+    // Sunucu bölgesinde değişkenli şablonlar (web bölgesinin JSX ve şablon metinleri dosya taramasında zaten alınır); cikar() ile aynı süzgeç
+    if (b.yer === 'api') for (const s of sablonlar) { const x = s.replace(/\s+/g, ' ').trim(); if (metinMi(x.replace(/\{\}/g, '…')) /* "malik ({})" boş parantez kod sanılmaz */ && metinMi(x) && /\s/.test(x) && !/[\\/]/.test(x)) l.add(x); }
   }
   return [...l];
 }
 
-/** Taranan ekran dosyaları. */
-export const webKaynaklari = () => readdirSync(WEB).filter((x) => x.endsWith('.tsx')).sort();
+/** ÇEV-K44-Ö3 A (K45): çıkarıcı web/src altındaki .ts dosyalarını da okur (ör. tamamlanacak.ts); .ts dosyasında yalnız şablon metinleri alınır (tür parametresi JSX sanılmaz). */
+export const webKaynaklari = () => readdirSync(WEB).filter((x) => x.endsWith('.tsx') || (x.endsWith('.ts') && !x.endsWith('.d.ts'))).sort();
 
 /** Kütüphanede bulunması gereken bütün ekran metinleri (çıkarıcı ve çeviri testi aynı listeyi kullanır). */
 export const tumEkranMetinleri = () => [...new Set([...webKaynaklari().flatMap((f) => cikar(readFileSync(join(WEB, f), 'utf8'), f.endsWith('.tsx'))), ...anaSayfaMetinleri()])];

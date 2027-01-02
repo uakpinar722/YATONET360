@@ -5682,7 +5682,7 @@ Marka veya model listede yok	Brand or model not in the list
 Model (listede olmayan)	Model (not in the list)	
 Tahrik (Listede Olmayan)	Propulsion (Not in the List)	
 Tahrik türünü yazınız	Enter the propulsion type	
-· {}'inin süresi geçti	· {} has expired	
+· {}'inin süresi geçti	· {} overdue	
 Bu ihbarda {} bilgi eksik:	{} items of information are missing in this notification:	
 Eksik yat bilgisi: {}.	Missing yacht information: {}.	
 Tamamla →	Complete →	
@@ -6427,3 +6427,40 @@ Ek İş	Additional Work
 Garanti ve Düzeltme	Warranty and Rectification	
 Planlı Hizmet	Planned Service	
 {} için kararınızı rica ederiz (Genel Toplam: {}{}).	We kindly ask for your decision on {} (Grand Total: {}{}).	
+Tamamlanacak Bilgiler · {} eksik	Information to Complete · {} missing	
+{} İş Emri	{} Work Order	
+(No: {})	(No: {})	
+{} formunu doldurunuz.	Please fill in the {} form.	
+{} onayınızı bekliyor.	{} is awaiting your approval.	
+{} onay bekliyor.	{} is awaiting approval.	
+{} yüklenemedi; bağlantı geldiğinde aynı dosyayı yeniden seçerek kaldığı yerden sürdürebilirsiniz.	{} could not be uploaded; when the connection returns, you can select the same file again and continue from where it left off.	
+Süre {} tarihinde doldu	Deadline passed on {}	
+{} tarihine kadar tamamlanır	To be completed by {}	
+Acil açılış	Emergency opening	
+Acil açılış eksikleri tamamlanır	Emergency opening deficiencies to be completed	
+paneldeki diğer eksikler girilince bu satır kalkar.	this line is removed once the other missing items in the panel are entered.	
+gövde malzemesi	hull material	
+Yat bilgisi	Yacht information	
+Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler; ruhsattan, ruhsat yoksa kaptana veya yat sahibine telefonla sorunuz.	Technical Specialist assignment and transition to the Quotation stage wait for this; please check the registration, or if there is none, ask the captain or the yacht owner by phone.	
+Teklif aşamasına geçiş bunu bekler.	Transition to the Quotation stage waits for this.	
+Klas ve kullanım	Class and use	
+Yat Malikleri	Yacht Owners	
+Dosya bilgisi	File information	
+Süresi geçti	Overdue	
+Bir geçişi engelliyor	Blocks a transition	
+Tamamlanmalı	To be completed	
+Dosya bilgileri tam.	File information is complete.	
+Daralt	Collapse	
+İşi Durdurmayan Eksikler (	Missing Items Not Stopping the Work (	
+Paylı	Shared	
+Malikler farklı yetkili malik seçti; maliklerle görüşüp seçimin yenilenmesini sağlayınız	The owners selected different authorised owners; please talk with the owners and have the selection renewed	
+Paylı yatta yetkili malik seçilmedi; onay ve fatura yetkili maliğe gider	No authorised owner has been selected for the shared yacht; approvals and invoices go to the authorised owner	
+Yat belgesindeki malik ({}) dosyada Yat Sahibi tarafı olarak kaydedilmeli; onaylar ona yöneltilir	The owner in the yacht document ({}) should be recorded in the file as the Yacht Owner party; approvals are directed to them	
+Keşif İş Emri	Survey Work Order	
+Onarım İş Emri	Repair Work Order	
+Ek İş İş Emri	Additional Work Order	
+Garanti ve Düzeltme İş Emri	Warranty and Rectification Work Order	
+Planlı Hizmet İş Emri	Planned Service Work Order	
+Ödeme Talebi	Payment Request	
+Şikâyet Kaydı	Complaint Record	
+Malzeme Giriş Kabulü	Material Receipt Acceptance	

@@ -27,7 +27,8 @@ export function TamamlanacakBilgiler({ d, git, kullanici }: { d: EksikGirdisi; g
   return <section className={`tb-panel ${gecmis ? 'tb-engel' : 'tb-dikkat'}`} aria-labelledby="tb-bas">
     <div className="tb-ust">
       <span className="tb-simge" aria-hidden="true">{gecmis ? '⛔' : '⚠'}</span>
-      <h2 id="tb-bas" className="tb-baslik">Tamamlanacak Bilgiler · {n || l.length} eksik{gecmis ? ` · ${gecmis}'inin süresi geçti` : ''}</h2>
+      {/* ÇEV-K44-Ö3 (K45): başlık iki metin düğümü; İngilizce ekranda kalıpla çevrilir (önceden "Tamamlanacak Bilgiler · " ayrı düğümde kaldığı için Türkçe kalıyordu). Türkçe görünüm aynı. */}
+      <h2 id="tb-bas" className="tb-baslik">{`Tamamlanacak Bilgiler · ${n || l.length} eksik`}{gecmis ? ` · ${gecmis}'inin süresi geçti` : ''}</h2>
       <button type="button" className="secim-cip tb-daralt" aria-expanded={!dar} onClick={degis}>{dar ? 'Göster' : 'Daralt'}</button>
     </div>
     {/* U2-048 (K37): geçişi durduran ve süresi geçen satırlar görünür; işi durdurmayan eksikler (ruhsat, bayrak vb.) altta kapalı satırda. */}

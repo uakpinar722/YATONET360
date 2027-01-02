@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { eksikSayisi, etiketAdi, tamamlanacakSatirlari, veIle } from '../../web/src/tamamlanacak.js';
 import { etkinDil, sozlukYukle, virgulle, yerel } from '../../web/src/ceviri.js';
+import { isEmriAdi, kayitAdi } from '../../web/src/Yazim.js';
 
 /** EKP-1 ve NET-1 (CEO 30.12.2026): Dosya sayfasındaki tek "Tamamlanacak Bilgiler" paneli ve eksik satırı dili. */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
@@ -57,11 +58,20 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
       const l = tamamlanacakSatirlari({ eksikYat: ['marka', 'boy'], acilAcilis: { gerekce: null, hedef: '2026-12-19', asildi: true } });
       expect(l[0]!.eksik).toBe('Deadline passed on 19.12.2026'); expect(l[1]!.eksik).toBe('Make and Length');
       expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: '2027-01-05', asildi: false } })[0]!.eksik).toBe('To be completed by 05.01.2027');
+      // ÇEV-K44-Ö3 A (K45): grup adları ve neden cümleleri İngilizce; acil açılış gerekçesi (serbest metin) aynen
+      expect(l.map((x) => x.grup)).toEqual(['Emergency opening', 'Yacht information']);
+      expect(l[0]!.neden).toBe('This line is removed once the other missing items in the panel are entered.'); expect(l[1]!.neden).toMatch(/^Technical Specialist assignment and transition to the Quotation stage wait for this/);
+      expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: 'acil kısa kayıt', hedef: null, asildi: false }, eksikYat: ['tahrik'], eksikMalik: ['x'] }).map((x) => [x.grup, x.neden])).toEqual([
+        ['Yacht information', 'Transition to the Quotation stage waits for this.'], ['Emergency opening', 'Acil kısa kayıt; this line is removed once the other missing items in the panel are entered.'], ['Owner', undefined]]);
+      expect(isEmriAdi('LGM-2027-01-0001-KN02')).toBe('Survey Work Order (No: 2)'); expect(kayitAdi('LGM-2027-01-0001-HK01')).toBe('Progress Payment');
       // DisAna.tsx tarayıcı modülleri yüklediği için burada içe alınmaz; kadar() İngilizce ekranda "by GG.AA.YYYY SS:DD" yazar (tarayıcı yürüyüşünde de görüldü).
       expect(readFileSync(join(WEB, 'DisAna.tsx'), 'utf8')).toContain("const t = tarihSaat(iso); if (dil === 'en') return `by ${t}`;");
     } finally { sozlukYukle({}); }
     expect(etkinDil()).toBe('tr');
     expect(veIle(['Boy', 'Marka'])).toBe('Boy ve Marka'); expect(virgulle(['Boy', 'Marka'])).toBe('Boy, Marka');
     expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: '2027-01-05', asildi: false } })[0]!.eksik).toBe('05.01.2027 tarihine kadar tamamlanır');
+    expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: null, asildi: false }, eksikYat: ['boy'] }).map((x) => [x.grup, x.neden])).toEqual([
+      ['Yat bilgisi', 'Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler; ruhsattan, ruhsat yoksa kaptana veya yat sahibine telefonla sorunuz.'], ['Acil açılış', 'paneldeki diğer eksikler girilince bu satır kalkar.']]);
+    expect(isEmriAdi('LGM-2027-01-0001-KN02')).toBe('Keşif İş Emri (No: 2)');
   });
 });
