@@ -10,7 +10,8 @@ if (typeof document !== 'undefined') {
     const b = e.target instanceof Element ? e.target.closest('button') : null;
     if (!b || b.hasAttribute('aria-expanded') || b.closest('[role="tablist"], nav') || b.getAttribute('type') === 'button' && !b.matches('.btn, .btn2')) return;
     const t = Date.now(); const o = son.get(b);
-    if (o !== undefined && t - o < KILIT_MS) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    // U2-036 (K38): çift tıklamanın ikinci tıkı (detail ≥ 2) her durumda yutulur; ilk tıkla düğme yeniden çizilip yeni öğe olunca öğeye bağlı kilit tutmuyordu (ikinci yükleme 409, iki başarı iletisi).
+    if ((e instanceof MouseEvent && e.detail >= 2) || (o !== undefined && t - o < KILIT_MS)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
     son.set(b, t);
   }, true);
 }
