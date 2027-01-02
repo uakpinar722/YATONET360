@@ -11,7 +11,7 @@ export function DosyaBag({ no, yat }: { no: string; yat?: string | null }) {
 }
 
 type Ozet = { kimlik: string; dosya_no: string; statu: string; asama: string | null; oncelik: string; konum: string; yat_adi: string; dosya_sorumlusu: string | null;
-  kisa_teknik_tanim?: string; sigorta?: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; yat_adi?: string | null } | null; yapilacaklar?: { is: string; sorumlu: string }[] };
+  kisa_teknik_tanim?: string; sigorta?: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; yat_adi?: string | null } | null; yapilacaklar?: { bilgi?: boolean; is: string; sorumlu: string }[] };
 
 /** CEO 14.12.2026: kartlarda dosya numarasına tıklanınca altta dosya bilgileri ve özeti açılır, yeniden tıklanınca kapanır. */
 export function DosyaOzetAc({ id, no, yat, ek, children }: { id?: string; no: string; yat?: string | null; ek?: string | null; children?: React.ReactNode }) {
@@ -42,7 +42,7 @@ function DosyaOzetPaneli({ id, no }: { id?: string; no: string }) {
     <AD et="Dosya Sorumlusu">{v.dosya_sorumlusu ?? '—'}</AD>
     {v.kisa_teknik_tanim && <AD et="Kısa Teknik Tanım">{v.kisa_teknik_tanim.split(/\s·\s(?=(?:Bildirim Türü|Sigorta Durumu)\s*:)/u)[0] /* U2-041 (K41): iç ekler yazılmaz */}</AD>}
     {v.sigorta?.sigortaci_adi && <AD et="Sigorta">{v.sigorta.sigortaci_adi}{v.sigorta.sigorta_hasar_dosya_no ? ` · ${v.sigorta.sigorta_hasar_dosya_no}` : ''}</AD>}
-    {(v.yapilacaklar ?? []).length > 0 && <AD et="Yapılacaklar">{v.yapilacaklar!.slice(0, 4).map((x) => `${x.is} (${x.sorumlu})`).join(' · ')}</AD>}
+    {(v.yapilacaklar ?? []).filter((x) => !x.bilgi).length > 0 && <AD et="Yapılacaklar">{v.yapilacaklar!.filter((x) => !x.bilgi /* U6-Y06 (K42): izleme kartı iş değildir */).slice(0, 4).map((x) => `${x.is} (${x.sorumlu})`).join(' · ')}</AD>}
     <div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: v.dosya_no }))}>Dosyayı Aç</button></div>
   </div>;
 }

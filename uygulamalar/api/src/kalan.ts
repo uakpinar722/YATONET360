@@ -900,7 +900,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT kimlik, statu, asama, oncelik, dosya_niteligi, yat_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0]; if (!d) return yok(y);
     const { yapilacaklar, yatEksikleri } = await import('./dosya.js'); const { zorunluFormlar } = await import('./zorunlu_form.js');
-    const isler = await yapilacaklar(b.db, d);
+    const isler = (await yapilacaklar(b.db, d)).filter((x) => !x.bilgi); // U6-Y06 (K42): Bugün dışı izleme kartı açık iş ya da sonraki işlem sayılmaz
     const onaylar = (await b.db.query(`SELECT k.baslik, r.rol_adi makam, k.son_zaman, (SELECT string_agg(h.ad_soyad, ', ') FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')}) kimde
       FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[k.kademe + 1] WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' AND (k.nesne_kimligi = $1::text
         OR k.nesne_kimligi IN (SELECT kimlik::text FROM fiyat_teklifi WHERE dosya_ref = $1::uuid UNION SELECT kimlik::text FROM is_emri WHERE dosya_ref = $1::uuid UNION SELECT kimlik::text FROM hakedis WHERE dosya_ref = $1::uuid))

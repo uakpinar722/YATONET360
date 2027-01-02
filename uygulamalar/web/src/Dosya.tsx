@@ -85,7 +85,7 @@ interface DosyaAyrinti extends DosyaSatir { /** AŞM-1 */ elleAsama?: boolean; /
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; /** RK2-A */ eksikBelge?: string[]; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; /** ADM45-K2 */ ilerleme_ozeti_ister?: boolean; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
   sigorta: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; yat_adi?: string | null; police_no: string | null; eposta: string | null; onay_yetkilisi_eposta: string | null } | null;
-  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { git?: { bolum?: string; dis?: string; yer?: string; not?: string }; is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; kart?: string; ustRol?: string | null; hatirlatma?: string | null; bitir?: boolean }[];
+  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { git?: { bolum?: string; dis?: string; yer?: string; not?: string }; is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; kart?: string; ustRol?: string | null; hatirlatma?: string | null; bitir?: boolean; /** U6-Y06 (K42) */ bilgi?: boolean }[];
   gecmis: { yeni_statu: string; yeni_asama: string | null; gerekce: string; olusturma_zamani: string; yapan: string | null; sonraki_sorumlu_rol: string | null; tamamlanan_kosullar?: string[] | null; belgeler?: string[] | null }[];
 }
 const saat = (s: string) => tarihSaat(s);
@@ -98,7 +98,10 @@ function IsSonDurum({ hedef }: { hedef: string }) {
   return <span className={`kart-son${-gecen <= 24 * 3_600_000 ? ' ks-yakin' : ''}`} title={`Son Tarih: ${saat(hedef)}`}>Son: {kisa}</span>;
 }
 /** K32 (U1-067): zorunlu form satırları iş sayılmaz; hiçbir adımı bekletmez, durumları Zorunlu Formlar bölümündedir. */
-const asamaIsleri = <T extends { is: string }>(l: T[]) => l.filter((x) => !x.is.startsWith('Form Bekleniyor: '));
+// U6-Y06 (K42): Bugün dışı izleme kartı (ör. Garanti İzleme) da iş sayılmaz; "iş kaldı" sayısına, Sıradaki Adıma ve son tarihe girmez, ayrı bilgi satırıdır.
+const asamaIsleri = <T extends { is: string; bilgi?: boolean }>(l: T[]) => l.filter((x) => !x.is.startsWith('Form Bekleniyor: ') && !x.bilgi);
+/** U6-Y06: izleme adı "LGM-… · Garanti İzleme" başlığından; dosya no zaten sayfanın başlığındadır. */
+const izlemeAdi = (b: string) => b.replace(/^LGM-d{4}-d{2}-d{4}s*·s*/u, '');
 const ASAMALAR = ['Keşif', 'Teklif', 'Onay', 'Uygulama', 'Kontrol', 'Teslim'];
 /**
  * EKS-3 (CEO 19.12.2026): dosyanın aşamasına (Aktif statüde) veya statüsüne ait bloklar; bu bloklar "Bu Aşamada" rozetiyle açık başlar, diğerleri kapalıdır.
@@ -794,6 +797,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
                     : h === 'dugme' ? <button type="button" className="btn2 kucuk ertele cerceve is-dugme" aria-label={`Sorumluya hatırlat: ${c.cumle}`} onClick={() => void yap(() => istek<{ hatirlatma: string }>(`/is/${y.kart}/hatirlat`, {}).then((r) => { setHatir((x) => ({ ...x, [y.kart!]: r.hatirlatma })); return r; }))}>Sorumluya Hatırlat</button> : null; })()}
               </li>; })}</ol>;
           })()}
+          {d.yapilacaklar.filter((x) => x.bilgi).map((x) => <DurumSatiri key={`iz-${x.kart ?? x.is}`} tur="bilgi" bas={`${izlemeAdi(x.is)} sürüyor (otomatik).`}>Program kendiliğinden izler; sizden işlem beklenmez.</DurumSatiri>)}{/* U6-Y06 (K42) */}
           {gitNot && <DurumSatiri tur="bilgi" bas="Bu bölüm burada açılmıyor.">{gitNot}</DurumSatiri>}{/* BLG-1 */}
           {one.length > 0 && <nav className="kisayol-serit" aria-label="Bu aşamada sık kullanılan bölümler"><span className="ks-et">Bu aşamada sık kullanılan bölümler (basınca o bölüme gidilir):</span>
             <span className="ks-liste">{one.map((b) => { const n = baglam.bekleyen[b] ?? 0; const ad = b.replace(/^FR-[A-Z]+-\d+ /, ''); return <button key={b} type="button" className={`ks-bag ks-ton-${BOLUM_TONU[ad] ?? 'notr'}${aktifBolum === b ? ' etkin' : ''}`} aria-current={aktifBolum === b ? 'true' : undefined} onClick={() => { setAktifBolum(b); bolumeGit(b); }}>
