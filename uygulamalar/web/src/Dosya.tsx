@@ -164,14 +164,16 @@ const SIRA_ALAN = ['no', 'yat', 'oncelik', 'durum', 'sorumlu'];
 const SIRALAMA: { ad: string; s: { i: number; yon: 1 | -1 } }[] = [{ ad: 'En Yeni Dosya', s: { i: 0, yon: -1 } }, { ad: 'En Eski Dosya', s: { i: 0, yon: 1 } }, { ad: 'Önceliğe Göre (Kritik Önce)', s: { i: 2, yon: 1 } }, { ad: 'Duruma Göre', s: { i: 3, yon: 1 } }, { ad: 'Yat Adına Göre (A–Z)', s: { i: 1, yon: 1 } }, { ad: 'Dosya Sorumlusuna Göre', s: { i: 4, yon: 1 } }];
 /** BLT-1: dosyaya yüklenebilen belge türleri; İstenecek Belgeler kontrolü bu adlarla eşleşir. */
 const BELGE_TURLERI = ['Dosya Belgesi', 'Ruhsat / Tonilato', 'Tescil Belgesi', 'Kimlik', 'Pasaport', 'İmza Sirküleri', 'Vergi Levhası', 'Klas Sertifikası', 'Vekâletname', 'Yetkili Temsilci Beyanı', 'Olay Fotoğrafı', 'Ekspertiz Raporu', 'Poliçe'];
-export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: string | null; acildi: () => void }) {
+export function Dosyalar({ ben, acikDosya, acildi, acikIhbar = null }: { ben: Ben; acikDosya: string | null; acildi: () => void; /** P-1 (KLC-1): F5'te geri yüklenen açık ihbar */ acikIhbar?: string | null }) {
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
   const [ara, setAra] = useState(''); const [ihbarlar, setIhbarlar] = useState<IhbarSatir[]>([]); const [dosyalar, setDosyalar] = useState<DosyaSatir[]>([]);
-  const [kapsam, setKapsam] = useState(tumu ? 'tum' : 'benim'); const [form, setForm] = useState(false); const [ihbarId, setIhbarId] = useState<string | null>(null); const [dosyaId, setDosyaId] = useState<string | null>(acikDosya); const [hata, setHata] = useState('');
+  const [kapsam, setKapsam] = useState(tumu ? 'tum' : 'benim'); const [form, setForm] = useState(false); const [ihbarId, setIhbarId] = useState<string | null>(acikIhbar); const [dosyaId, setDosyaId] = useState<string | null>(acikDosya); const [hata, setHata] = useState('');
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [dosyaId, ihbarId]); // CEO 30.12.2026: listenin altındaki Aç ile açılan dosya/ihbar en üstten görünür (boşlukta kalmaz)
   useAyrintiGecmisi('dosya', dosyaId, setDosyaId, () => setDosyaId(null)); // TST2-08, TST2-09
   // U2-033 (K38): açık dosya her zaman geçerli geçmiş kaydına yazılır (Bugün'den ya da aramadan açılınca da); F5'te Panel aynı dosyayı açar. Panel'in sayfa kaydından sonra çalışsın diye ertelenir.
   useEffect(() => { const z = setTimeout(() => { try { const st = (history.state ?? {}) as Record<string, unknown>; if (st.yatonet && st.dosya !== (dosyaId ?? undefined)) history.replaceState({ ...st, dosya: dosyaId ?? undefined }, ''); } catch { /* geçmiş kapalı */ } }, 0); return () => clearTimeout(z); }, [dosyaId]);
+  // P-1 (KLC-1): açık ihbar da geçerli geçmiş kaydına yazılır (kayıt Panel'in kullanıcı kimliğini taşır, SCK-1); F5'te Panel aynı ihbarı (Açılış Kararı formu) açar.
+  useEffect(() => { const z = setTimeout(() => { try { const st = (history.state ?? {}) as Record<string, unknown>; if (st.yatonet && st.ihbar !== (ihbarId ?? undefined)) history.replaceState({ ...st, ihbar: ihbarId ?? undefined }, ''); } catch { /* geçmiş kapalı */ } }, 0); return () => clearTimeout(z); }, [ihbarId]);
   useGeriYakala(Boolean(ihbarId), () => { setIhbarId(null); yukle(); }); useGeriYakala(form, () => setForm(false)); // CEO 30.12.2026: Panel Geri bir adım
   useEffect(() => { const k = () => { setIhbarId(null); setForm(false); }; window.addEventListener('ayrinti-kapat', k); return () => window.removeEventListener('ayrinti-kapat', k); }, []); // K35 (U1-086): menüdeki Dosyalar açık ihbar ekranını da kapatır
   const [dSira, setDSira] = useState<Sira>({ i: 0, yon: -1 }); // DSY-S1 (CEO 24.12.2026): sıralama tüm listeye uygulanır, varsayılan en yeni

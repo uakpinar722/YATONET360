@@ -106,8 +106,11 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   KULLANICI_USLUBU.tur = uslupBelirle(ben.grup); // K32: eksik uyarılarının üslubu (dış kullanıcıda nazik)
   DIS_USLUP.dis = KULLANICI_USLUBU.tur !== 'ic'; // U2-035 (K37)
   // U2-033 (K37): sayfa yenilenince (F5) açık dosya aynı kalır; SCK-1: yalnız aynı kullanıcının kaydı okunur (aynı sekmede başka kullanıcı girince önceki kullanıcının dosyası açılmaz); tarayıcı geçmiş kaydındaki sayfa ve dosya kimliği okunur (yalnız Dosyalar sayfasındaki açık dosya).
-  const yenilemeDosya = (() => { try { const st = history.state as { yatonet?: boolean; sayfa?: string; dosya?: string; kim?: string } | null; return st?.yatonet && st.kim === ben.kimlik && st.sayfa === 'dosya' && typeof st.dosya === 'string' && /^[0-9a-f-]{36}$/i.test(st.dosya) ? st.dosya : null; } catch { return null; } })();
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (yenilemeDosya ? 'dosya' as Sayfa : 'ana')); const [ihlal, setIhlal] = useState(false);
+  const yenilemeKaydi = (anahtar: 'dosya' | 'ihbar') => { try { const st = history.state as ({ yatonet?: boolean; sayfa?: string; kim?: string } & Record<string, unknown>) | null; const v = st?.[anahtar]; return st?.yatonet && st.kim === ben.kimlik && st.sayfa === 'dosya' && typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null; } catch { return null; } };
+  const yenilemeDosya = yenilemeKaydi('dosya');
+  // P-1 (KLC-1): açılış bekleyen ihbar ekranı (Açılış Kararı formu) da F5'te aynı kalır; SCK-1 gibi yalnız aynı kullanıcının kaydı okunur. Açık dosya varsa dosya önceliklidir.
+  const yenilemeIhbar = yenilemeDosya ? null : yenilemeKaydi('ihbar');
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (yenilemeDosya || yenilemeIhbar ? 'dosya' as Sayfa : 'ana')); const [ihlal, setIhlal] = useState(false);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [sayfa]); // CEO 14.12.2026: başka modüle geçince sayfa en üstten açılır
   const [veri, setVeri] = useState<BugunVeri | null>(null);
   const [hata, setHata] = useState('');
@@ -123,7 +126,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const geri = () => { if (!ayrintiGeri()) return; /* CEO 30.12.2026: açık ayrıntı önce kapanır */ const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
   // TST-09: sayfa ve dosya gezinmesi tarayıcı geçmişine yazılır; tarayıcının Geri/İleri düğmesi uygulamadan çıkmaz, bir önceki ekrana döner.
   const tarihce = useRef({ ilk: true, pop: false }); const simdiki = useRef({ sayfa, araQ }); simdiki.current = { sayfa, araQ };
-  useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ ...(yenilemeDosya ? { dosya: yenilemeDosya } : {}), yatonet: true, kim: ben.kimlik, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, kim: ben.kimlik, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ ...(yenilemeDosya ? { dosya: yenilemeDosya } : {}), ...(yenilemeIhbar ? { ihbar: yenilemeIhbar } : {}), yatonet: true, kim: ben.kimlik, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, kim: ben.kimlik, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = (e: PopStateEvent) => { const st = e.state as { yatonet?: boolean; sayfa?: Sayfa; araQ?: string } | null; if (!st?.yatonet || !st.sayfa) return; if (st.sayfa === simdiki.current.sayfa && (st.araQ ?? '') === simdiki.current.araQ) return; /* TST2-08: yalnız ayrıntı değiştiyse sayfa yazılmaz */ tarihce.current.pop = true; geriDonus.current = true; setAraQ(st.araQ ?? ''); setSayfa(st.sayfa); }; window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f); }, []);
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
   const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; // K27: Yetkilerim ve Kullanıcılarım menüden ana ekranın Diğer bölümüne alındı; menü için ayrı /portal/ana isteği gerekmez
@@ -211,7 +214,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     periyodik: <PeriyodikIslerSayfasi />, // CEO 11.12.2026
     egitim: <><h1>Eğitim ve Akademi</h1><Akademi /><Sertifikalarim /><DenemeDegerlendirme /></>,
     simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon />{ben.roller.some((r) => r.rol_adi === 'İnsan Kaynakları Uzmanı') && <YzSenaryo />}</>, // DNT-12: YZ senaryo listesi yalnız İK Uzmanına açık (diğer rollerde 404 isteği gitmesin)
-    dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} />{gmy && <IsListeleri />}<DosyaArsivi /></>, // GMYB-T4: İşler Genel Müdür Yardımcısında Bugün yerine burada
+    dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} acikIhbar={yenilemeIhbar} />{gmy && <IsListeleri />}<DosyaArsivi /></>, // GMYB-T4: İşler Genel Müdür Yardımcısında Bugün yerine burada
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
     idari: <IdariIslemler ben={ben} git={(s) => git(s as Sayfa)} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1, EKS-10: İdari Talebim
     kvkk: <KvkkEkrani />,
