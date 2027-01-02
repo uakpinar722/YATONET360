@@ -3110,13 +3110,16 @@ body.ib-var main { padding-bottom: 72px; }
 /* U6-Y01 (K42): telefonda acil satırı daraltılmış: yalnız kartın başlık satırı (tek satır, taşarsa üç nokta) ve Aç düğmesi; ayrıntı Aç ile açılır. */
 .si-acil-ac { display: none; }
 @media (max-width: 560px) {
-  .si-acil-satir { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .si-acil-satir { grid-template-columns: auto minmax(0, 1fr) 72px; }
   .si-acil-satir .si-acil-icerik { grid-column: 2; }
-  .si-acil-ac { display: inline-flex; grid-column: 3; align-self: start; margin: 0; }
+  .si-satir .si-acil-ac { display: inline-flex; grid-column: 3; align-self: center; justify-self: end; width: auto; min-width: 0; margin: 0; }
+  .si-satir button.si-acil-ac[data-aciklama]::after { content: none; } /* düğme adı kendini anlatır; tek satır kalır */
+  .si-acil-satir:not(.si-acil-dar) .si-acil-icerik { grid-column: 1 / -1; grid-row: 2; } /* açılınca kart tam genişlikte, Kapat düğmesi üst satırda */
+  .si-acil-satir:not(.si-acil-dar) .si-acil-ac { grid-row: 1; }
   .si-acil-dar .si-acil-icerik > :not(.si-et):not(.kart-sol) { display: none; }
   .si-acil-dar .si-acil-icerik > .kart-sol ~ .kart-sol { display: none; }
   .si-acil-dar .si-acil-icerik > .kart-sol { padding: 6px 10px; gap: 0; }
   .si-acil-dar .si-acil-icerik > .kart-sol > :not(.ust2) { display: none; }
   .si-acil-dar .si-acil-icerik > .kart-sol > .ust2 { flex-wrap: nowrap; min-width: 0; }
-  .si-acil-dar .si-acil-icerik > .kart-sol > .ust2 > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .si-acil-dar .si-acil-icerik > .kart-sol > .ust2 > b { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
