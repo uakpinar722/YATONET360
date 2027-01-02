@@ -204,9 +204,25 @@ export async function uyumFaturaKartlariniBirlestir(db: Db): Promise<number> {
   return l.length;
 }
 
+/**
+ * UYM-Ö2 (CEO 02.01.2027, karar 125): UYM-1 öncesinde kendi "Uyum Görevi" kartıyla açılmış eski MUM-009 fatura uyum görevleri (kartları K39/K40'ta birleşti)
+ * Uyum Görevleri sayfasında açık kalmaz; "birleştirildi (UYM-1)" notuyla kapanır. Kayıt silinmez; not denetim izine yazılır. UYM-1 sonrasında açılan görevlerin kartı
+ * olmadığından bunlara dokunulmaz (Fatura ve Tahsilat kartının süresi onlardan okunur). İkinci çalışmada 0.
+ */
+export async function uyumEskiFaturaGorevleriniKapat(db: Db): Promise<number> {
+  let n = 0;
+  for (const u of (await db.query(`UPDATE uyum_gorevi u SET durum = 'Kapalı', kapanis_zamani = now() WHERE u.nesne_turu = 'Dosya' AND u.mum_no = ANY($1) AND u.durum = 'Açık'
+      AND EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Uyum Görevi' AND k.nesne_kimligi = u.kimlik::text) RETURNING u.kimlik, u.nesne`, [FATURA_KARTINDA_IZLENEN])).rows) {
+    await izYaz(db, { aktor: null, eylem: 'Uyum Görevi Kapandı', kanal: 'Sistem', nesneTuru: 'Uyum Görevi', nesneKimligi: u.kimlik, yeni: { durum: 'Kapalı', not: 'Birleştirildi (UYM-1)' }, gerekce: 'UYM-Ö2 (CEO 02.01.2027, karar 125): birleştirildi (UYM-1); fatura süresi Fatura ve Tahsilat kartında izlenir, kayıt silinmedi.', sonuc: 'Başarılı' });
+    await (await import('./ana_adim_karti.js')).anaAdimKartlari(db, u.nesne);
+    n++;
+  }
+  return n;
+}
+
 /** YG-1546, YG-1549: hatırlatma, eskalasyon ve takvimden görev. */
 export async function uyumIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = await uyumFaturaKartlariniBirlestir(db) + await uyumKdvGorevleriniKapat(db); /* UYM-1, UYM-2 */ const bugun = istanbulBugun(simdi); const ay = istanbulAy(simdi); const yil = istanbulYil(simdi); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`; // DNT-101: UTC günü değil İstanbul günü
+  let n = await uyumFaturaKartlariniBirlestir(db) + await uyumEskiFaturaGorevleriniKapat(db) + await uyumKdvGorevleriniKapat(db); /* UYM-1, UYM-Ö2, UYM-2 */ const bugun = istanbulBugun(simdi); const ay = istanbulAy(simdi); const yil = istanbulYil(simdi); const donem = `${yil}-${String(ay + 1).padStart(2, '0')}`; // DNT-101: UTC günü değil İstanbul günü
   const T = async (ad: string, rol: string, dogrulayan: string, kanit: string, gun: number) => { if (await birKez(db, 'uyum_takvim', `${ad}:${donem}`)) n += await gorevAc(db, { mum: null, ad, nesneTuru: 'Takvim', nesne: donem, son: new Date(Date.UTC(yil, ay, gun)), sorumlu: rol, dogrulayan, kanit }); };
   await T('Aylık muhtasar beyanname', MFM, 'Ticari İşler Direktörü', 'Beyanname ve tahakkuk', 26);
   if (ay === 5 || ay === 9) await T('Oda aidatı', MFM, 'Ticari İşler Direktörü', 'Ödeme belgesi', 28);
