@@ -14,6 +14,7 @@ import { Blok } from './SiradakiAdim';
 import { IslemAramaKutusu } from './IslemAramaKutusu';
 import { FotografListesi } from './FotografListesi';
 import { STablo, durumRenk } from './SiraliTablo';
+import { kayitAdi, ozetAdli } from './Yazim';
 
 /**
  * F2a (CEO 25.12.2026): keşif paketi. Firma keşif iş emrinin Rapor adımında Teknik Servis Raporunu ve Fiyat Teklifini tek ekranda birlikte gönderir;
@@ -298,7 +299,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
   const eksik = [olcutsuz > 0 && `${olcutsuz} satırda Kabul Ölçütü`, !p.kabulSinifi && 'Kalite Kabul Sınıfı'].filter(Boolean) as string[];
   const satir = (g: Record<string, unknown>, tamam: string) => yap(() => istek(`/dosya/${id}/kesif-paketi/satir`, g), tamam);
   // T3-147: onay iletisi yalnız teklif karar beklerken görünür; teklif sonuçlandıktan sonra (Uygulama aşaması) kalıcı bildirim olarak durmaz.
-  const yonlendirme = p.durum === 'Onaylandı' ? (p.teklif?.statu === 'Karar' ? '' : `Teknik Müdür onayladı; LGM Teknik Raporu, kalite planı${p.teklif ? ` ve ${p.teklif.teklif_no} fiyat teklifi (${p.teklif.statu})` : ''} oluştu.`)
+  const yonlendirme = p.durum === 'Onaylandı' ? (p.teklif?.statu === 'Karar' ? '' : `Teknik Müdür onayladı; LGM Teknik Raporu, kalite planı${p.teklif ? ` ve ${kayitAdi(p.teklif.teklif_no) /* U6-Y03 (K42), KOD-Ö1 */} (${p.teklif.statu})` : ''} oluştu.`)
     : p.durum === 'İade Edildi' ? 'Paket gerekçeyle firmaya iade edildi; firma düzeltip yeni sürümle gönderir.'
     : p.ortak.sira.length ? 'Onay bekleniyor: Teknik Müdür. Kabul ölçütleri ve kalite kabul sınıfı tamamlanınca Teknik Müdür Onayla der.' : '';
   return <>
@@ -357,7 +358,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
         {eksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Onay için eksik bilgi var"} alanlar={eksik} />}
         <div className="dugmeler">
           <button className="btn2 evet" disabled={eksik.length > 0 || benim?.durum === 'Onayladı'} onClick={() => void yap(() => istek<{ durum: string; bekleyen: string | null; teklif?: { teklifNo: string; durum: string } | null; teklifNotu?: string | null }>(`/dosya/${id}/kesif-paketi/onay`, { yontemRaporu: yontem }),
-            (r) => (r.durum === 'Onaylandı' ? `Paket onaylandı.${r.teklif ? ` ${r.teklif.teklifNo} fiyat teklifi ${r.teklif.durum === 'İç Onayda' ? 'oluştu ve parasal onaya gönderildi' : r.teklif.durum === 'Onaylı' ? 'oluştu ve onaylandı' : 'taslak olarak oluştu'}.` : ''}${r.teklifNotu ? ` Muhasebe ve Finans Uzmanına not: ${r.teklifNotu}` : ''}` : `Onayınız kaydedildi; ${r.bekleyen} onayı bekleniyor.`))}>{benim?.durum === 'Onayladı' ? 'Onayınız Kayıtlı' : 'Onayla'}</button>
+            (r) => (r.durum === 'Onaylandı' ? `Paket onaylandı.${r.teklif ? ` ${ozetAdli(r.teklif.teklifNo) /* U6-Y03 (K42), KOD-Ö1: kod yerine tür adı */} ${r.teklif.durum === 'İç Onayda' ? 'oluştu ve parasal onaya gönderildi' : r.teklif.durum === 'Onaylı' ? 'oluştu ve onaylandı' : 'taslak olarak oluştu'}.` : ''}${r.teklifNotu ? ` Muhasebe ve Finans Uzmanına not: ${r.teklifNotu}` : ''}` : `Onayınız kaydedildi; ${r.bekleyen} onayı bekleniyor.`))}>{benim?.durum === 'Onayladı' ? 'Onayınız Kayıtlı' : 'Onayla'}</button>
           <button className="btn2 hayir cerceve" onClick={() => setIade(iade === null ? '' : null)}>Firmaya İade Et</button>
         </div>
         {iade !== null && <div className="tam"><label htmlFor="kp-ig">İade Gerekçesi</label><textarea id="kp-ig" value={iade} onChange={(e) => setIade(e.target.value)} />
