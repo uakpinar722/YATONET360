@@ -13,8 +13,8 @@ describe('İŞE-1 iş emri türünün adı', () => {
     expect(isEmriAdli('Yeni İş Emri: LGM-2027-01-0024-EK01')).toBe('Yeni İş Emri: LGM-2027-01-0024 · Ek İş İş Emri');
     expect(isEmriAdli('KN02 · Teknik Rapor Gecikti')).toBe('Keşif İş Emri (No: 2) · Teknik Rapor Gecikti');
     expect(isEmriAdli('KN01 · Teknik Rapor Gecikti')).toBe('Keşif İş Emri · Teknik Rapor Gecikti');
-    // İş emri olmayan ekler (hakediş, form, toplantı) ve dosya numarası değişmez.
-    expect(isEmriAdli('LGM-2027-01-0020-HK01 · Ödeme Talimatı')).toBe('LGM-2027-01-0020-HK01 · Ödeme Talimatı');
+    // Dosya numarası değişmez.
+    expect(isEmriAdli('LGM-2027-01-0020-HK01 · Ödeme Talimatı')).toBe('LGM-2027-01-0020 · Hakediş · Ödeme Talimatı'); // KOD-Ö1 (karar 125): hakediş eki de tür adıyla
     expect(isEmriAdli('LGM-2027-01-0020 · Fatura ve Tahsilat')).toBe('LGM-2027-01-0020 · Fatura ve Tahsilat');
   });
   it('tek iş emrinin adı ve türü', () => {

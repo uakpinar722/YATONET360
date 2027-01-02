@@ -16,7 +16,7 @@ import { Bos } from './Bos';
 import { AcilSonucFirma } from './AcilSonuc';
 import { AD } from './AlanDeger';
 import { EksikSatiri, ilkEksigeGit } from './Eksik';
-import { isEmriAdi, isEmriAdli, isEmriTurAdi } from './Yazim';
+import { isEmriAdi, isEmriAdli, isEmriTurAdi, kayitAdi, kayitSiraEki as kayitSira } from './Yazim';
 import { PdfBag } from './PdfBag';
 import { BolgeGorunumu } from './HasarBolgesi';
 import { NedenMetinleri } from './Neden';
@@ -722,7 +722,7 @@ function FirmaRapor({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<an
   const yukle = () => istek<NonNullable<typeof v>>(`/firma-portal/is-emri/${isEmri}/teknik-rapor`).then(setV);
   useEffect(() => { void yap(yukle); }, [isEmri]);
   if (!v) return null;
-  if (v.rapor) return <Blok baslik="Firma Teknik Raporu"><div>{v.rapor.rapor_no} iletildi.</div></Blok>;
+  if (v.rapor) return <Blok baslik="Firma Teknik Raporu"><div>{kayitAdi(v.rapor.rapor_no) /* KOD-Ö1 */} iletildi.</div></Blok>;
   return <Blok baslik="Firma Teknik Raporu">
     <Aciklama>{`Son Zaman: ${ay(saat(v.sonZaman))}`}</Aciklama>
     <label htmlFor="fr-t">İnceleme Tarihi</label><input id="fr-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
@@ -828,7 +828,7 @@ type FirmaYap = (f: () => Promise<any>, t?: string) => Promise<any>;
 function FaturaBilgisi({ h, isEmri, yap }: { h: FirmaHakedis; isEmri: string; yap: FirmaYap }) {
   const fb = h.faturaBildirimi!; const k = h.kimlik.slice(0, 8);
   const [no, setNo] = useState(h.faturaNo ?? ''); const [t, setT] = useState(fb.tarih); const [pdf, setPdf] = useState('');
-  return <Blok anahtar="Fatura Bilgisi" baslik={`Fatura Bilgisi · ${h.hakedisNo}`}>
+  return <Blok anahtar="Fatura Bilgisi" baslik={`Fatura Bilgisi · ${kayitAdi(h.hakedisNo) /* KOD-Ö1: Hakediş, ikinci ve sonrakinde (No: n) */}`}>
     {h.iadeGerekcesi && <div className="uyari" role="note">{`Önceki faturanız iade edildi: ${h.iadeGerekcesi}`}</div>}
     <div className="not">{`Fatura Düzenleme Bildirimi: ${gunBicim(fb.tarih)} tarihi, ${kurYaz(fb.kur)} kuru. Fatura tarihi bildirimdeki tarihle aynı olmalıdır; kur bildirimden alınır.`}</div>
     <div className="iki-tarih"><div><label htmlFor={`fb-no-${k}`}>Fatura No</label><input id={`fb-no-${k}`} value={no} onChange={(e) => setNo(e.target.value)} /></div><div><label htmlFor={`fb-t-${k}`}>Fatura Tarihi</label><input id={`fb-t-${k}`} type="date" value={t} readOnly aria-readonly="true" title="Fatura tarihi Fatura Düzenleme Bildirimindeki tarihtir; değiştirilmez." onChange={(e) => setT(e.target.value)} /></div></div>{/* U2-037 (K37): tarih bildirimden gelir, salt okunur (yanlış tarih ve ardından yanlış eksik iletisi çıkmaz) */}
@@ -860,9 +860,9 @@ export function firmaBekleyenCumlesi(x: FirmaBekleyen): string {
     case 'Teknik Rapor ve Fiyat Teklifi': return `Teknik rapor ve fiyat teklifinizi${son} göndermenizi rica ederiz.`;
     case 'Teknik Rapor ve Fiyat Teklifi (Düzeltme)': return 'İade edilen teknik rapor ve fiyat teklifinizi düzelterek yeniden göndermenizi rica ederiz.';
     case 'Firma Fiyat Teklifi': return `Fiyat teklifinizi${son} göndermenizi rica ederiz.`;
-    case 'Uygunsuzluk Yanıtı': return `${x.ek ?? x.baslik} uygunsuzluk kaydına yanıtınızı${son} iletmenizi rica ederiz.`;
+    case 'Uygunsuzluk Yanıtı': return `${x.ek ? `Uygunsuzluk kaydına${kayitSira(x.ek)}` : `${isEmriAdli(x.baslik)} uygunsuzluk kaydına`} yanıtınızı${son} iletmenizi rica ederiz.`; // KOD-Ö1: kayıt eki yerine tür adı; dosya no ve yat satırda yazar
     case 'Kapatılmamış Günlük Kayıt': return x.tarih ? `${x.tarih} günlük kaydını kapatmanızı rica ederiz.` : `${x.baslik} günlük kaydını kapatmanızı rica ederiz.`;
-    case 'Fatura Bilgisi': return `${x.ek ?? x.baslik} hakedişi için fatura bilgisini girmenizi rica ederiz.`;
+    case 'Fatura Bilgisi': return `${x.ek ? `Hakedişiniz${kayitSira(x.ek)}` : `${isEmriAdli(x.baslik)} hakedişi`} için fatura bilgisini girmenizi rica ederiz.`; // KOD-Ö1
     default: return `${x.tur}: ${isEmriAdli(x.baslik)}${x.son ? ` (${kadar(x.son)})` : ''}.`;
   }
 }
@@ -1124,7 +1124,7 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
   return (
     <>
       <button className="btn2 kucuk gezinme" onClick={() => geri()}>← Ana Sayfa</button>
-      {t && <h1>{t.teklif_no} Rev.{t.surum_no}</h1>}<Mesaj />
+      {t && <h1 title={t.teklif_no}>{t.dosya_no} · {kayitAdi(t.teklif_no) /* KOD-Ö1 */} Rev.{t.surum_no}</h1>}<Mesaj />
       {ust}
       {t && <>
         {t.bildirilen_sure_gun && <Aciklama>{`Tahmini Onarım Süresi: ${ay(t.bildirilen_sure_gun)} iş günü`}</Aciklama>}

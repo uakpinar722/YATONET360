@@ -33,8 +33,31 @@ const siraEki = (n: string | undefined) => { const x = Number(n); return x > 1 ?
 export const isEmriTurAdi = (no: string | null | undefined): string | null => { const m = /-(KN|ON|EK|AC|GR|PH)\d{2}$/.exec(no ?? ''); return m ? IS_EMRI_TURU[m[1]!]! : null; };
 /** Tek iş emrinin ekran adı: "Keşif İş Emri" (dosya no bağlamdan bilinir); tanınmayan numara olduğu gibi döner. */
 export const isEmriAdi = (no: string | null | undefined): string => { const t = isEmriTurAdi(no); return t ? `${t} İş Emri${siraEki(/(\d{2})$/.exec(no ?? '')?.[1])}` : (no ?? ''); };
-/** Metindeki iş emri numaralarının eki türün adıyla yazılır; dosya numarası kalır. Başta tek kalmış ek ("KN02 · …") da çevrilir. */
-export const isEmriAdli = (m: string): string => m.replace(IS_EMRI_NO, (_t, d: string, k: string, n: string) => `${d} · ${IS_EMRI_TURU[k]} İş Emri${siraEki(n)}`).replace(IS_EMRI_EKI_BAS, (_t, k: string, n: string) => `${IS_EMRI_TURU[k]} İş Emri${siraEki(n)} · `);
+/**
+ * KOD-Ö1 (CEO 02.01.2027, karar 125): İŞE-1 kuralı hakediş, teklif, ödeme ve benzeri kayıtlara da uygulanır. Numaranın eki ("-HK01", başta "FFT01 ·") ekranda kaydın
+ * türünün adıyla yazılır; aynı dosyada aynı türden ikinci ve sonraki kayda "(No: 2)", "(No: 3)" eklenir, tek kayıtta ek yoktur. Ekten hemen sonra aynı ad geliyorsa
+ * ("TR01 · Teknik Rapor") ad iki kez yazılmaz. Yalnız görüntü içindir; kayıttaki numara, PDF, e-posta referansı ve arama numarayla sürer.
+ */
+const KAYIT_TURU: Record<string, string> = { HK: 'Hakediş', TK: 'Fiyat Teklifi', FT: 'Fiyat Teklifi', FFT: 'Firma Fiyat Teklifi', OT: 'Ödeme Talebi', NCR: 'Uygunsuzluk Kaydı', GK: 'Garanti Talebi', SK: 'Şikâyet Kaydı', MT: 'Kapsam ve Metraj Cetveli', TR: 'Teknik Rapor', FR: 'Firma Teknik Raporu', MG: 'Malzeme Giriş Kabulü' };
+const KAYIT_KODU = 'FFT|NCR|HK|TK|FT|OT|GK|SK|MT|TR|FR|MG';
+const KAYIT_NO = new RegExp(String.raw`(LGM-\d{4}-\d{2}-\d{4})-(${KAYIT_KODU})(\d{2,4})(?![\p{L}\d-])`, 'gu');
+const KAYIT_EKI_BAS = new RegExp(String.raw`^(${KAYIT_KODU})(\d{2,4}) · `, 'u');
+/** Numaradan kaydın tür adı ("Hakediş", "Firma Fiyat Teklifi"); tanınmazsa null. */
+export const kayitTurAdi = (no: string | null | undefined): string | null => { const m = new RegExp(String.raw`-(${KAYIT_KODU})\d{2,4}$`, 'u').exec(no ?? ''); return m ? KAYIT_TURU[m[1]!]! : null; };
+/** Tek kaydın ekran adı: "Hakediş", ikinci ve sonrakinde "Hakediş (No: 2)"; tanınmayan numara olduğu gibi döner. */
+export const kayitAdi = (no: string | null | undefined): string => { const t = kayitTurAdi(no); return t ? `${t}${siraEki(/(\d{2,4})$/.exec(no ?? '')?.[1])}` : (no ?? ''); };
+/** Yalnız sıra eki: ikinci ve sonraki kayıtta " (No: 2)", ilk ve tek kayıtta boş (cümle içinde tür adı ayrıca yazılırken). */
+export const kayitSiraEki = (no: string | null | undefined): string => siraEki(/(\d{2,4})$/.exec(no ?? '')?.[1]);
+/** Ekten sonra aynı ad geliyorsa (ek yokken) adı tekrar yazmaz. */
+const ardindanAyniAd = (m: string, son: number, ad: string) => m.slice(son).replace(/^\s*·?\s*/u, '').toLocaleLowerCase('tr').startsWith(ad.toLocaleLowerCase('tr'));
+export const kayitAdli = (m: string): string => m
+  .replace(KAYIT_NO, (t, d: string, k: string, n: string, i: number, s: string) => { const ad = KAYIT_TURU[k]!; const ek = siraEki(n); return !ek && ardindanAyniAd(s, i + t.length, ad) ? d : `${d} · ${ad}${ek}`; })
+  .replace(KAYIT_EKI_BAS, (t, k: string, n: string, i: number, s: string) => { const ad = KAYIT_TURU[k]!; const ek = siraEki(n); return !ek && ardindanAyniAd(s, i + t.length, ad) ? '' : `${ad}${ek} · `; });
+/**
+ * Metindeki iş emri numaralarının eki türün adıyla yazılır; dosya numarası kalır. Başta tek kalmış ek ("KN02 · …") da çevrilir.
+ * KOD-Ö1: aynı çağrı hakediş, teklif, ödeme vb. kayıt eklerini de tür adıyla yazar (İŞE-1'in uygulandığı bütün yerlere yayılır).
+ */
+export const isEmriAdli = (m: string): string => kayitAdli(m.replace(IS_EMRI_NO, (_t, d: string, k: string, n: string) => `${d} · ${IS_EMRI_TURU[k]} İş Emri${siraEki(n)}`).replace(IS_EMRI_EKI_BAS, (_t, k: string, n: string) => `${IS_EMRI_TURU[k]} İş Emri${siraEki(n)} · `));
 
 /**
  * BHB-1 (CEO 31.12.2026): liste veya kayıt değeri küçük harfle başlıyorsa (ör. "diesel", "dıştan takma") gösterimde yalnız ilk harf Türkçe kurala göre büyütülür.

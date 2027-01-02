@@ -110,7 +110,7 @@ function KartOzet({ k }: { k: Kart }) {
   // KRT-2 C (CEO 30.12.2026): noktalı tek özet satırı yerine 2. satırda yalnız özet (tırnakta, soluk italik, üç noktayla kesilir, tam metin üzerine gelince ve dokununca),
   // 3. satırda tek bilgili küçük çipler (sarı ⚠ eksik, gri sigorta, diğer anahtar bilgiler; en çok 3 çip). Rol, tekrar, vekâlet, beklemede ve öncelik rozetleri çip satırının başında.
   const rolu = useContext(KartRolu)?.(k) ?? null; const tekrar = useContext(TekrarSayisi).get(k.kimlik) ?? 0; const [ac, setAc] = useState(false);
-  const parcalar = k.ozet ? kartOzetParcalari(k.ozet) : [];
+  const parcalar = k.ozet ? kartOzetParcalari(isEmriAdli(k.ozet) /* KOD-Ö1: özetteki kayıt ekleri de tür adıyla */) : [];
   const ozet = parcalar.filter((x) => x.tur === 'ozet').map((x) => gosterimDuzeni(x.metin.replace(/^“|”$/g, ''))).join(' · ');
   const cipler = parcalar.filter((x) => x.tur !== 'ozet').slice(0, 3).map((x) => {
     if (x.tur === 'eksik') { const l = x.metin.replace(/^Eksik:\s*/u, '').split(', ').filter(Boolean); return { s: 'sari', c: `⚠ ${l.length} Eksik`, t: l.join(', '), l }; }
@@ -1793,7 +1793,7 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
     return zaman; });
   const gecmis = gorunen.filter(gecmisMi);
   const { parca, gezgin } = useSayfa(gorunen.filter((b) => !gecmisMi(b)), 25);
-  const kartCiz = (b: Bildirim) => { const t = bildirimTuru(b.baslik); const oz = b.ozet ? ozetBaglanti(b.ozet) : null; return (
+  const kartCiz = (b: Bildirim) => { const t = bildirimTuru(b.baslik); const oz = b.ozet ? ozetBaglanti(isEmriAdli(b.ozet) /* KOD-Ö1 */) : null; return (
         <div key={b.kimlik} className={`bd-kart bd-${t}${yeni(b) ? '' : ' okundu'}`}>
           <span className="bd-simge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BILDIRIM_SIMGE[t]} /></svg></span>
           <div className="bd-govde">
