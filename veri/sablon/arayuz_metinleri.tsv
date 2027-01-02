@@ -6111,44 +6111,44 @@ Lütfen şu {} girmenizi rica ederiz	We kindly ask you to enter the following {}
 Tahsilat henüz gelmedi (yalnız fatura bilgisini kaydet)	Collection has not yet arrived (save invoice information only)	
 Teyit: {} · {} · {} ödendi olarak kaydedilecek (Banka Referansı: {}). Doğruysa Ödendi Olarak Kaydet deyiniz.	Confirmation: {} · {} · {} will be recorded as paid (Bank Reference: {}). If correct, select Mark as Paid.	
 45. gün kararı bekleyen {} dosya var; kararı Operasyon Müdürü Bugün ekranındaki Sıradaki İşlerim listesinde 45. gün kartında verir.	{} files are awaiting the day-45 decision; the Operations Manager makes the decision on the day-45 card in the Next Tasks list on the Today screen.	
-{} aşamasına geçmek için önce tamamlanması gereken		
-{} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.		
-Açılış bekleyen {} ihbar var. Sıradaki: {}		
-Ara (İhbar No, Dosya No veya Yat Adı)		
-Başka bir yat		
-BIRIM_FIYAT_UST) return		
-Birim fiyat en çok 1.000.000,00 EUR olabilir. Lütfen tutarı kontrol ediniz.		
-Evet, Bildir		
-Firma (Tüm Firmalar)		
-Gerçekleşme kanıtı olarak ilerlemede yüklediğiniz son belge kullanılır; dilerseniz başka belge ekleyebilirsiniz.		
-Gerekçeyle iade edildi: {}. Hazırlayana bildirildi.		
-İhbar Alındı Gönderilemedi		
-İş Kimde		
-İzin kaydedildi. Teklif aşamasına geçmek için: {}		
-Karar Seviyesi: Siz ·		
-Kaydedildi: {}.		
-Kayıtlı yatınızı seçerseniz yer, sigorta ve mülkiyet bilgileri önceki bildiriminizden dolu gelir; dilerseniz değiştirebilirsiniz.		
-Keşifsiz teklif için Operasyon Müdürü ya da Teknik Müdür izin verebilir.		
-Keşifsiz Teklife İzin Ver		
-Kontrolünüz kaydedildi: {}. Sıradaki onay makamına gitti.		
-Olay Yöneticisi: Siz ·		
-Onayınız kaydedildi: {}. Sıradaki onay makamına gitti.		
-Onaylandı: {}.		
-Ödeme talimatı onaylandı: {}. Ödeme, Muhasebe ve Finans Uzmanının Ödeme Hazırlığı listesine geçti.		
-Önceki dosya {}		
-Önceki dosyadan önerildi ({}, {}). Değiştirebilirsiniz; Dosyayı Aç ile onaylanır.		
-Örnek: Yat yurt dışında; yerinde keşif yapılamıyor, fotoğraf ve ekspertiz raporuyla teklif hazırlanacak.		
-Reddedildi: {}. Hazırlayana bildirildi.		
-Seçilen branşlarda bu katmanda yetkin firma bulunmamaktadır.		
-Teklifi Görüntüle		
-teklifin {}. kaleminde birim fiyatı kontrol ediniz (en çok 1.000.000,00 EUR)		
-Tekliften Çıkar		
-Teknik Raporda olmayan "{}" kalemini tekliften çıkarınız		
-Yat Bilgisini Tamamla		
-Yatımı Seç		
-Çalışanlar Kurumsal Hizmetler sayfasındaki İdari Hizmet Talepleri bölümünden talep gönderdiğinde veya onaylanan sipariş teslim girişi beklediğinde burada görünür.		
-Ödemeye Seç		
-Seçilen Faturaları Ödeme Onayına Gönder		
+{} aşamasına geçmek için önce tamamlanması gereken	To be completed first to move to the {} stage	
+{} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.	We kindly ask you to enter your progress on work order {} and to select Job Completed once the work is finished.	
+Açılış bekleyen {} ihbar var. Sıradaki: {}	{} notifications are awaiting opening. Next: {}	
+Ara (İhbar No, Dosya No veya Yat Adı)	Search (Notification No, File No or Yacht Name)	
+Başka bir yat	Another yacht	
+BIRIM_FIYAT_UST) return	BIRIM_FIYAT_UST) return	
+Birim fiyat en çok 1.000.000,00 EUR olabilir. Lütfen tutarı kontrol ediniz.	The unit price may be at most 1.000.000,00 EUR. Please check the amount.	
+Evet, Bildir	Yes, Notify	
+Firma (Tüm Firmalar)	Company (All Companies)	
+Gerçekleşme kanıtı olarak ilerlemede yüklediğiniz son belge kullanılır; dilerseniz başka belge ekleyebilirsiniz.	The last document you uploaded with your progress entry is used as proof of completion; you may add another document if you wish.	
+Gerekçeyle iade edildi: {}. Hazırlayana bildirildi.	Returned with reason: {}. The preparer has been notified.	
+İhbar Alındı Gönderilemedi	Receipt Confirmation Not Sent	
+İş Kimde	Currently With	
+İzin kaydedildi. Teklif aşamasına geçmek için: {}	Permission recorded. To move to the Quotation stage: {}	
+Karar Seviyesi: Siz ·	Decision Level: You ·	
+Kaydedildi: {}.	Saved: {}.	
+Kayıtlı yatınızı seçerseniz yer, sigorta ve mülkiyet bilgileri önceki bildiriminizden dolu gelir; dilerseniz değiştirebilirsiniz.	If you select your registered yacht, the location, insurance and ownership details will be filled in from your previous notification; you may change them if you wish.	
+Keşifsiz teklif için Operasyon Müdürü ya da Teknik Müdür izin verebilir.	The Operations Manager or the Technical Manager may permit a quotation without a survey.	
+Keşifsiz Teklife İzin Ver	Permit Quotation Without Survey	
+Kontrolünüz kaydedildi: {}. Sıradaki onay makamına gitti.	Your check has been recorded: {}. It has been sent to the next approving authority.	
+Olay Yöneticisi: Siz ·	Incident Manager: You ·	
+Onayınız kaydedildi: {}. Sıradaki onay makamına gitti.	Your approval has been recorded: {}. It has been sent to the next approving authority.	
+Onaylandı: {}.	Approved: {}.	
+Ödeme talimatı onaylandı: {}. Ödeme, Muhasebe ve Finans Uzmanının Ödeme Hazırlığı listesine geçti.	Payment instruction approved: {}. The payment has moved to the Accounting and Finance Specialist's Payment Preparation list.	
+Önceki dosya {}	Previous file {}	
+Önceki dosyadan önerildi ({}, {}). Değiştirebilirsiniz; Dosyayı Aç ile onaylanır.	Suggested from the previous file ({}, {}). You can change it; it is confirmed with Open the File.	
+Örnek: Yat yurt dışında; yerinde keşif yapılamıyor, fotoğraf ve ekspertiz raporuyla teklif hazırlanacak.	Example: The yacht is abroad; an on-site survey cannot be carried out, so the quotation will be prepared from photos and the loss adjuster report.	
+Reddedildi: {}. Hazırlayana bildirildi.	Rejected: {}. The preparer has been notified.	
+Seçilen branşlarda bu katmanda yetkin firma bulunmamaktadır.	There is no qualified company in this tier for the selected branches.	
+Teklifi Görüntüle	View Quotation	
+teklifin {}. kaleminde birim fiyatı kontrol ediniz (en çok 1.000.000,00 EUR)	please check the unit price in item {} of the quotation (at most 1.000.000,00 EUR)	
+Tekliften Çıkar	Remove from Quotation	
+Teknik Raporda olmayan "{}" kalemini tekliften çıkarınız	please remove the item "{}", which is not in the Technical Report, from the quotation	
+Yat Bilgisini Tamamla	Complete Yacht Information	
+Yatımı Seç	Select My Yacht	
+Çalışanlar Kurumsal Hizmetler sayfasındaki İdari Hizmet Talepleri bölümünden talep gönderdiğinde veya onaylanan sipariş teslim girişi beklediğinde burada görünür.	Appears here when employees send a request from the Administrative Service Requests section on the Corporate Services page, or when an approved order is awaiting delivery entry.	
+Ödemeye Seç	Select for Payment	
+Seçilen Faturaları Ödeme Onayına Gönder	Send Selected Invoices for Payment Approval	
 Program kendiliğinden izler; sizden işlem beklenmez.	The system monitors this automatically; no action is required from you.	
 {} sürüyor (otomatik).	{} in progress (automatic).	
 Onayınız için teşekkür ederiz.	Thank you for your approval.	

@@ -40,3 +40,4 @@ t.plan
 si-satir si-acil-satir{}{}
 btn2 kucuk birincil si-acil-ac{}
 (c?.parentElement?.closest
+BIRIM_FIYAT_UST) return
