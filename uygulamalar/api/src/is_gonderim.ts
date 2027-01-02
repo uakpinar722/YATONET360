@@ -41,7 +41,10 @@ export async function gonderilenler(db: Pool | PoolClient, kartlar: string[], di
           CASE WHEN k.durum = 'İade Edildi' THEN k.hazirlayan_ref WHEN k.kategori <> 'onay' OR k.kademe = 0 THEN k.sahip_kullanici_ref END hedef_kisi
         FROM is_karti k WHERE k.kimlik = ANY($1::uuid[]) AND k.durum IN ('Bekliyor', 'İade Edildi') AND NOT k.tur = ANY($3::text[]))
       SELECT k.kimlik, k.tur, k.baslik, k.dosya_no, y.yat_adi, k.hedef_kisi,
-        coalesce(x.rol_adi, (SELECT r.rol_adi FROM rol_atamasi ra JOIN rol r ON r.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hedef_kisi AND ra.atama_durumu = 'Aktif' ORDER BY (r.kullanici_gruplari = 'LGM İç Rolü') DESC, ra.baslangic_tarihi LIMIT 1)) rol,
+        coalesce(x.rol_adi, (SELECT r.rol_adi FROM rol_atamasi ra JOIN rol r ON r.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hedef_kisi AND ra.atama_durumu = 'Aktif'
+          /* U2-029 (K37, U1-022): birden çok rolü olan kişide kartın işini yapan rol yazılır (ör. Firma Ödemesi: Muhasebe ve Finans Uzmanı; önceden ilk atanan rol, ör. CEO Asistanı) */
+          ORDER BY (r.rol_adi = CASE k.tur WHEN 'Firma Ödemesi' THEN 'Muhasebe ve Finans Uzmanı' WHEN 'Fatura ve Tahsilat' THEN 'Muhasebe ve Finans Uzmanı' WHEN 'Teknik Kabul' THEN 'Teknik Uzman' WHEN 'Hakediş Doğrulama' THEN 'Dosya Sorumlusu' WHEN 'Keşif Paketi Kontrolü' THEN 'Teknik Müdür' WHEN 'İşe Başlama Kontrolü' THEN 'Teknik Müdür' END) IS TRUE DESC,
+            (r.kullanici_gruplari = 'LGM İç Rolü') DESC, ra.baslangic_tarihi LIMIT 1)) rol,
         coalesce(h.ad_soyad, (SELECT CASE WHEN count(DISTINCT a.kullanici_ref) = 1 THEN min(u.ad_soyad) END FROM ${ETKIN_ROL_ATAMASI} a JOIN kullanici_hesabi u ON u.kimlik = a.kullanici_ref WHERE a.rol_ref = x.kimlik AND a.atama_durumu = 'Aktif')) kisi,
         (k.hedef_kisi IS NOT NULL AND k.hedef_kisi = $2) OR (k.hedef_kisi IS NULL AND EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a WHERE a.rol_ref = x.kimlik AND a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif')) bende
       FROM k LEFT JOIN rol x ON x.kimlik = k.hedef_rol LEFT JOIN kullanici_hesabi h ON h.kimlik = k.hedef_kisi
@@ -123,7 +126,8 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
       ORDER BY n.zaman DESC LIMIT 20`, [o.kullanici, son]);
     const yat = await yatAdlari(b.db, r.rows.map((x) => x.dosya_no));
     return { simdi, isler: r.rows.filter((x) => x.hazirlayan !== o.kullanici).map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, kart: x.kart, tur: x.tur, baslik: x.baslik, ...(x.kategori === 'onay' ? { onay: true } : {}) /* U2-003 (K37) */, ...(x.nesne_turu === 'Talep' ? { talep: x.nesne_kimligi } : {}), dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? x.talep_yat ?? null,
-      gonderen: x.gonderen_ref && x.gonderen_ref !== o.kullanici ? { rol: x.gonderen_rol ?? null, ad: x.gonderen_ad ?? null } : null })) };
+      // U2-029 (K37): proforma ve onaylı talimattan program tarafından açılan kartlarda gönderen program yazılır (önceden tetikleyen yat sahibi yazıyordu).
+      gonderen: x.gonderen_ref && x.gonderen_ref !== o.kullanici && !['Fatura ve Tahsilat', 'Firma Ödemesi'].includes(x.tur) ? { rol: x.gonderen_rol ?? null, ad: x.gonderen_ad ?? null } : null })) };
   });
 }
 
@@ -165,7 +169,10 @@ export function takipYolu(s: FastifyInstance, b: Baglam) {
         WHERE d.statu = 'Aktif' AND d.birlestirilen_ana_dosya_ref IS NULL
           AND (d.dosya_sorumlusu_ref = $1 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $1 AND a.bitis_zamani IS NULL)))
       SELECT d.kimlik, d.dosya_no, d.yat_adi, d.asama, k.baslik is_adi,
-        coalesce(x.rol_adi, (SELECT r.rol_adi FROM rol_atamasi ra JOIN rol r ON r.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hedef_kisi AND ra.atama_durumu = 'Aktif' ORDER BY (r.kullanici_gruplari = 'LGM İç Rolü') DESC, ra.baslangic_tarihi LIMIT 1)) rol,
+        coalesce(x.rol_adi, (SELECT r.rol_adi FROM rol_atamasi ra JOIN rol r ON r.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hedef_kisi AND ra.atama_durumu = 'Aktif'
+          /* U2-029 (K37, U1-022): birden çok rolü olan kişide kartın işini yapan rol yazılır (ör. Firma Ödemesi: Muhasebe ve Finans Uzmanı; önceden ilk atanan rol, ör. CEO Asistanı) */
+          ORDER BY (r.rol_adi = CASE k.tur WHEN 'Firma Ödemesi' THEN 'Muhasebe ve Finans Uzmanı' WHEN 'Fatura ve Tahsilat' THEN 'Muhasebe ve Finans Uzmanı' WHEN 'Teknik Kabul' THEN 'Teknik Uzman' WHEN 'Hakediş Doğrulama' THEN 'Dosya Sorumlusu' WHEN 'Keşif Paketi Kontrolü' THEN 'Teknik Müdür' WHEN 'İşe Başlama Kontrolü' THEN 'Teknik Müdür' END) IS TRUE DESC,
+            (r.kullanici_gruplari = 'LGM İç Rolü') DESC, ra.baslangic_tarihi LIMIT 1)) rol,
         coalesce(h.ad_soyad, (SELECT CASE WHEN count(DISTINCT a.kullanici_ref) = 1 THEN min(u.ad_soyad) END FROM ${ETKIN_ROL_ATAMASI} a JOIN kullanici_hesabi u ON u.kimlik = a.kullanici_ref WHERE a.rol_ref = x.kimlik AND a.atama_durumu = 'Aktif')) kisi,
         (k.hedef_kisi = $1) bende, f.ticari_unvan firma, f.is_emri_no,
         greatest(0, floor(extract(epoch FROM now() - coalesce(k.bekleme, f.zaman, d.guncelleme_zamani)) / 86400))::int gun

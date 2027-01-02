@@ -74,4 +74,14 @@ describe('görev ayrılığı (YG-990)', () => {
     await gorevAyriligiTelafi(o.db, '2027-03');
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Görev Ayrılığı Telafi İncelemesi' AND nesne_kimligi = $1`, [k])).rows[0].n).toBe(1);
   });
+  it('U2 kapanış (K37): program adına hazırlanıp kendiliğinden onaya giden onarım iş emrinde ikiz görevli kişinin teknik kabulü telafi incelemesi açmaz', async () => {
+    const { gorevAyriligiTelafi } = await import('../src/kalan.js');
+    const d = await o.dosyaAc(); const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('K37-TLF', 'K37 Telafi Firma', 'Çözüm Ortağı', $1) RETURNING kimlik`, [o.K.opm])).rows[0].kimlik;
+    const yeni = async (no: string) => (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref, teknik_kabul_eden_ref) VALUES ($1,'ON',$2,$3,'Bodrum','K','Tamamlandı',$4,$4) RETURNING kimlik`, [no, d.kimlik, f, o.K.opm])).rows[0].kimlik as string;
+    const oto = await yeni(`${d.dosyaNo}-ON91`); const elle = await yeni(`${d.dosyaNo}-ON92`);
+    await (await import('../src/denetim.js')).izYaz(o.db, { aktor: null, eylem: 'Onarım İş Emri Kendiliğinden Onaya Gönderildi', nesneTuru: 'İş Emri', nesneKimligi: oto, sonuc: 'Başarılı', kanal: 'Sistem' });
+    for (let n = 0; n < 5; n++) await gorevAyriligiTelafi(o.db, `2027-1${n}`);
+    const say = async (x: string) => (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Görev Ayrılığı Telafi İncelemesi' AND nesne_kimligi = $1`, [x])).rows[0].n;
+    expect(await say(oto)).toBe(0); expect(await say(elle)).toBe(1);
+  });
 });

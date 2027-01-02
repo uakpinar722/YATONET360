@@ -40,7 +40,8 @@ export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, ci
   const [gizli, setGizli] = useState(true); // dış kullanıcıda form açılır açılmaz (ya da kayıttan sonra yeniden kurulunca) uyarı çıkmaz; ilk girişte görünür
   useEffect(() => { if (KULLANICI_USLUBU.tur === 'ic') { const k = kabi(capa.current); setGizli(k ? !kapDolu(k) : false); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Yalnız bu satırın form kabındaki giriş sayılır (U2-015).
-  useEffect(() => { const f = (e: Event) => { const k = kabi(capa.current); if (k && e.target instanceof Node && k.contains(e.target)) { sonGirdi.current = Date.now(); setGizli(false); } };
+  // U2-034 (K37): müşteri tarafında seçim (ör. kayıtlı yatı seçmek formu doldurur) uyarıyı açmaz; yalnız yazı alanına giriş açar.
+  useEffect(() => { const f = (e: Event) => { const k = kabi(capa.current); if (KULLANICI_USLUBU.tur === 'musteri' && e.target instanceof HTMLSelectElement) return; if (k && e.target instanceof Node && k.contains(e.target)) { sonGirdi.current = Date.now(); setGizli(false); } };
     document.addEventListener('input', f, true); document.addEventListener('change', f, true); return () => { document.removeEventListener('input', f, true); document.removeEventListener('change', f, true); }; }, []);
   // K35-Y3: başarılı kayıttan sonra form boşalınca (bu formda yazmadan eksik sayısı artınca) satır gizlenir; eksik azalınca ya da bu forma yazılınca yeniden görünür.
   useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi.current > 600) setGizli(true); else if (eksik.length < onceki.current && sonGirdi.current) setGizli(false); onceki.current = eksik.length; }, [eksik.length]);

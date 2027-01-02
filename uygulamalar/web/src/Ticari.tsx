@@ -826,7 +826,7 @@ function FaturaBilgisi({ h, isEmri, yap }: { h: FirmaHakedis; isEmri: string; ya
   return <Blok anahtar="Fatura Bilgisi" baslik={`Fatura Bilgisi · ${h.hakedisNo}`}>
     {h.iadeGerekcesi && <div className="uyari" role="note">{`Önceki faturanız iade edildi: ${h.iadeGerekcesi}`}</div>}
     <div className="not">{`Fatura Düzenleme Bildirimi: ${gunBicim(fb.tarih)} tarihi, ${kurYaz(fb.kur)} kuru. Fatura tarihi bildirimdeki tarihle aynı olmalıdır; kur bildirimden alınır.`}</div>
-    <div className="iki-tarih"><div><label htmlFor={`fb-no-${k}`}>Fatura No</label><input id={`fb-no-${k}`} value={no} onChange={(e) => setNo(e.target.value)} /></div><div><label htmlFor={`fb-t-${k}`}>Fatura Tarihi</label><input id={`fb-t-${k}`} type="date" value={t} onChange={(e) => setT(e.target.value)} /></div></div>
+    <div className="iki-tarih"><div><label htmlFor={`fb-no-${k}`}>Fatura No</label><input id={`fb-no-${k}`} value={no} onChange={(e) => setNo(e.target.value)} /></div><div><label htmlFor={`fb-t-${k}`}>Fatura Tarihi</label><input id={`fb-t-${k}`} type="date" value={t} readOnly aria-readonly="true" title="Fatura tarihi Fatura Düzenleme Bildirimindeki tarihtir; değiştirilmez." onChange={(e) => setT(e.target.value)} /></div></div>{/* U2-037 (K37): tarih bildirimden gelir, salt okunur (yanlış tarih ve ardından yanlış eksik iletisi çıkmaz) */}
     <BelgeSec ad="Fatura PDF" bagTuru="İş Emri" bagKimligi={isEmri} deger={pdf} sec={setPdf} kabul=".pdf" tur="Firma Faturası" />
     <EksikSatiri eylem="Fatura gönderilemez" eksik={[!no.trim() && 'Fatura No', !t && 'Fatura Tarihi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!no.trim() || !t} onClick={() => void yap(() => istek(`/firma-portal/hakedis/${h.kimlik}/fatura`, { no: no.trim(), tarih: t, belge: pdf || undefined }), 'Fatura bilgisi gönderildi.')}>Faturayı Gönder</button>
   </Blok>;
@@ -1095,7 +1095,7 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
   const onayla = async () => {
     if (!t || mesgul) return; setMesgul(true);
     const r = await yap(() => istek<{ karar: string; onaylanmayan: number }>(`/sigorta/teklif/${t.kimlik}/karar`, { siralar: sec, surum: t.surum_no })); setMesgul(false);
-    if (r) geri(`Kararınız kaydedildi: ${r.karar}${r.onaylanmayan ? ` · Onaylanmayan kalem: ${r.onaylanmayan}` : ''}.`);
+    if (r) geri(`Kararınız kaydedildi (${r.karar}${r.onaylanmayan ? `; onaylanmayan kalem: ${r.onaylanmayan}` : ''}). Değerli onayınız için teşekkür ederiz.`); // U2-038 (K37): nazik sonuç iletisi
   };
   return (
     <>
@@ -1106,6 +1106,8 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
         {t.bildirilen_sure_gun && <Aciklama>{`Tahmini Onarım Süresi: ${ay(t.bildirilen_sure_gun)} iş günü`}</Aciklama>}
         {/* T3-137: teklifin tutar dökümü ve teknik rapor bağlantısı karar ekranında */}
         <div className="ozet"><AD et="Ara Toplam (KDV Hariç)">{eur(t.ara_toplam_eur)}</AD>{Number(t.indirim_tutari_eur ?? 0) > 0 && <AD et="İndirim">{eur(t.indirim_tutari_eur!)}</AD>}<AD et="KDV">{eur(t.kdv_tutari_eur)}</AD>{Number(t.tevkifat_eur ?? 0) > 0 && <AD et="KDV Tevkifatı">{eur(t.tevkifat_eur!)}</AD>}<AD et="Genel Toplam (KDV ve Tevkifat Dahil)">{eur(t.genel_toplam_eur)}</AD></div>
+        {/* U2-038 (K37): teklifin kendisi de PDF olarak açılır */}
+        <div className="dugmeler"><a className="btn2 kucuk birincil cerceve" href={`/api/sigorta/teklif/${t.kimlik}/pdf`} target="_blank" rel="noreferrer">{`Fiyat Teklifi (PDF) · ${t.teklif_no}`}</a></div>
         {(t.raporlar ?? []).length > 0 && <div className="dugmeler">{t.raporlar!.map((r) => <a key={r.kimlik} className="btn2 kucuk cerceve" href={`/api/sigorta/rapor/${r.kimlik}`} target="_blank" rel="noreferrer">{`${r.rapor_turu} (PDF) · ${r.rapor_no}`}</a>)}</div>}
         <label className="kutu"><input type="checkbox" checked={sec.length === t.kalemler.length} onChange={(e) => setSec(e.target.checked ? t.kalemler.map((k) => k.sira_no) : [])} /><span>Tümünü Seç</span></label>
         {t.kalemler.map((k) => <label className="kutu" key={k.sira_no}><input type="checkbox" checked={sec.includes(k.sira_no)} onChange={(e) => setSec(e.target.checked ? [...sec, k.sira_no] : sec.filter((x) => x !== k.sira_no))} /><span aria-label="Kalem Kartı"><b>{k.aciklama}</b><div>Kalem Türü: {k.kalem_turu ?? k.isin_niteligi}{k.opsiyon ? ' · Opsiyonel' : ''}</div>{/* KTR-1: nitelik ve bedel türü tek "Kalem Türü" adıyla */}<div>{k.kartela_disi || !k.kartela_kodu ? (['Malzeme', 'Nakliye', 'Masraf'].includes(k.kalem_turu ?? '') ? null : 'Katalog Dışı Kalem') : `Kartela Kodu: ${k.kartela_kodu}`}</div>{k.miktar && k.birim_satis_fiyati_eur && <div>{Number(k.miktar).toLocaleString('tr-TR')} {k.birim ?? ''} × {eur(k.birim_satis_fiyati_eur)}</div>}<div><b>Tutar: {eur(k.tutar_eur)}</b></div></span></label>)}{/* YG-1568: kalem kartı (ad, nitelik, tutar) */}

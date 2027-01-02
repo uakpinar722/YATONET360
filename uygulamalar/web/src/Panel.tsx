@@ -113,6 +113,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [hata, setHata] = useState('');
   const [araQ, setAraQ] = useState(''); const [acikDosya, setAcikDosya] = useState<string | null>(() => yenilemeDosya);
   const lgm = ben.grup === 'LGM İç Rolü';
+  const mobilDar = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 760px)').matches); // U2-046 (K37): telefonda arama yer tutucusu kısa ("Ara"), tamamı ipucunda
   const yenile = useCallback(() => istek<BugunVeri>('/bugun').then((v) => { setVeri(v); setHata(''); }).catch((e) => setHata(e.message)), []);
   useEffect(() => { void yenile(); }, [yenile, sayfa]);
   const git = (s: Sayfa) => { if (s === sayfa) window.dispatchEvent(new Event('ayrinti-kapat')); setSayfa(s); }; // TST2-09: aynı menüye basınca açık ayrıntı kapanır
@@ -250,7 +251,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         </div>
       </header>
       <div className="ara-satir">
-        <input aria-label="Ara" placeholder={lgm ? 'Ara: Dosya No, Hasar Dosya No, Yat, Firma, Kişi' : 'Ara: Dosya No, Yat Adı'} onKeyDown={(e) => { const q = e.currentTarget.value.trim(); if (e.key === 'Enter' && q.length >= 2) { setAraQ(q); git('ara'); } }} />
+        <input aria-label="Ara" placeholder={mobilDar ? 'Ara' : lgm ? 'Ara: Dosya No, Hasar Dosya No, Yat, Firma, Kişi' : 'Ara: Dosya No, Yat Adı'} title={lgm ? 'Dosya No, Hasar Dosya No, Yat, Firma, Kişi' : 'Dosya No, Yat Adı'} onKeyDown={(e) => { const q = e.currentTarget.value.trim(); if (e.key === 'Enter' && q.length >= 2) { setAraQ(q); git('ara'); } }} />
         <div className="ara-bag">
           {/* EKSD-22, EKSD-35 (CEO 22.12.2026): telefonda üst çubuk tek satır simgedir; yazı yalnız geniş ekranda görünür, ad aria-label'dadır. */}
           <button className="ust-bag" aria-label="Bildirimler" onClick={() => git('bildirim')}><span className="ub-simge" aria-hidden="true">🔔</span><span className="ub-yazi"> Bildirimler</span> <em className={b > 0 ? 'sayi dolu' : 'sayi'} aria-label={`${b} okunmamış`}>{b}</em></button>{/* EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta */}

@@ -133,7 +133,10 @@ export async function gorevAyriligiTelafi(db: Pool, donem: string): Promise<numb
         WHERE a.karar = 'Onayla' AND a.zaman > now() - interval '31 days' GROUP BY k.kimlik, k.baslik, h.ad_soyad HAVING count(DISTINCT a.kademe) > 1 OR bool_or(a.yapan_ref = k.hazirlayan_ref)
       UNION ALL
       SELECT 'is_emri', e.kimlik::text, e.is_emri_no || ' · Teknik Kabul', h.ad_soyad FROM is_emri e JOIN kullanici_hesabi h ON h.kimlik = e.hazirlayan_ref
-        WHERE e.teknik_kabul_eden_ref = e.hazirlayan_ref AND e.guncelleme_zamani > now() - interval '31 days') x
+        WHERE e.teknik_kabul_eden_ref = e.hazirlayan_ref AND e.guncelleme_zamani > now() - interval '31 days'
+          -- U2 kapanış (K37): onaylı tekliften program tarafından Teknik Müdür adına hazırlanıp kendiliğinden onaya gönderilen onarım iş emrinde (F4) hazırlayan kişi işi yapmamıştır;
+          -- aynı kişi ikiz görevle teknik kabulü verse de görev ayrılığı ihlali sayılmaz, telafi incelemesi açılmaz (Dosya A'da gereksiz kart).
+          AND NOT EXISTS (SELECT 1 FROM denetim_izi z WHERE z.nesne_kimligi = e.kimlik::text AND z.eylem = 'Onarım İş Emri Kendiliğinden Onaya Gönderildi')) x
     WHERE NOT EXISTS (SELECT 1 FROM is_karti c WHERE c.tur = 'Görev Ayrılığı Telafi İncelemesi' AND c.nesne_kimligi = x.kimlik) ORDER BY random() LIMIT 10`)).rows;
   let n = 0;
   for (const x of l) {

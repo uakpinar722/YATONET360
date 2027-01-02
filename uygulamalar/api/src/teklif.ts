@@ -427,8 +427,10 @@ gonderimIsleyici('Fiyat Teklifi', async (c, r, kim) => {
   const ana = r.alici ?? ekAlicilar[0] ?? null;
   if (ana) await belgeUret(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, dosya: t.dosya_ref, gonder: { olay: `sigorta:${r.kimlik}`, eposta: ana, konu: r.konu, metin, acil: true, sigortaTeyitli: true, ekle: ['Teknik Rapor'], ekAlicilar: ekAlicilar.filter((x) => x !== ana) } });
   else await belgeUret(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, dosya: t.dosya_ref });
-  const ekKullanici = eksper.map((x) => x.kullanici_ref).filter((x): x is string => Boolean(x));
-  if (ekKullanici.length) await bildir(c, { olay: `teklif-eksper:${t.kimlik}`, kullanicilar: ekKullanici, baslik: `${t.dosya_no} · Fiyat Teklifi Onayınızı Bekliyor`, ozet: 'Teklifi portalda inceleyip onaylayabilirsiniz; sigorta şirketinin veya sizin onayınız yeterlidir.' });
+  // U2-038 (K37): sigorta şirketinin portal kullanıcılarına da işlem bekleyen bildirim gider; karar verilene kadar sayaçta sayılır (önceden bekleyen teklif varken sayaç 0'dı).
+  const sgKullanici = (await c.query(`SELECT u.kullanici_ref FROM sigorta_kullanici u JOIN dosya_sigorta_kaydi s ON lower(s.sigortaci_adi) = lower(u.sigortaci_adi) WHERE s.dosya_ref = $1`, [t.dosya_ref])).rows.map((x) => x.kullanici_ref as string);
+  const ekKullanici = [...new Set([...eksper.map((x) => x.kullanici_ref).filter((x): x is string => Boolean(x)), ...sgKullanici])];
+  if (ekKullanici.length) await bildir(c, { olay: `teklif-eksper:${t.kimlik}`, kullanicilar: ekKullanici, baslik: `${t.dosya_no} · Fiyat Teklifi Onayınızı Bekliyor`, ozet: 'Teklifi portalda inceleyip onaylamanızı rica ederiz; sigorta şirketinin ya da eksperin onayı yeterlidir.' });
   // F2b: gönderim tamamlanınca dosya kendiliğinden Onay aşamasına geçer (elle "Onay Aşamasına Geç" adımı akıştan çıkar).
   await onayAsamasinaGec(c, t.dosya_ref, kim);
   return { metin, ekli: true, sonuc: { gecerlilik: bit } };

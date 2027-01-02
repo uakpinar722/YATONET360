@@ -149,6 +149,17 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     return y.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${r.rapor_no}.pdf"`).header('x-content-type-options', 'nosniff').send((b.depo ?? new Depo()).bagla(r.depo_anahtari));
   });
 
+  // U2-038 (K37): sigorta şirketi karar ekranından teklifin kendisini (üretilmiş Fiyat Teklifi PDF'i) açar; erişim karar ekranıyla aynı koşuldur.
+  s.get('/sigorta/teklif/:id/pdf', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const sir = await sirketim(o.kullanici);
+    if (!UUID.test(id)) return yok(y);
+    const t = (await b.db.query(`SELECT f.kimlik, f.teklif_no FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE f.kimlik = $3 AND f.teklif_muhatabi = 'Sigorta Şirketi' AND ${dosyaKosul}`, [sir ?? '', o.kullanici, id])).rows[0];
+    if (!t) return yok(y);
+    const v = (await b.db.query(`SELECT v.depo_anahtari FROM belge_uretim u JOIN belge_surum v ON v.kimlik = u.surum_ref WHERE u.nesne = $1 AND u.tur = 'Fiyat Teklifi' AND u.durum = 'Üretildi' ORDER BY u.olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
+    if (!v) return y.code(404).send({ hata: 'Teklif belgesi hazırlanıyor; birkaç dakika sonra yeniden açmanızı rica ederiz.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge İndirildi', nesneTuru: 'Fiyat Teklifi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
+    return y.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${String(t.teklif_no).replace(/[^A-Za-z0-9-]/g, '')}.pdf"`).header('x-content-type-options', 'nosniff').send((b.depo ?? new Depo()).bagla(v.depo_anahtari));
+  });
   s.get('/sigorta/teklif/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const sir = await sirketim(o.kullanici);
     if (!UUID.test(id)) return yok(y);

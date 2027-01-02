@@ -10,7 +10,7 @@ export type IslemSonucu = { kod: string; islem: string; birim: string; alt_brans
 
 const IPUCU_LGM = 'Yapılacak işi kendi kelimelerinizle yazınız; kelimelerin sırası, kısaltma ve Türkçe harf farkı önemli değildir (Örnek: "perv sök"). Kartela kodunu da yazabilirsiniz. Listeden seçerseniz açıklama ve birim kartelaya bağlanır; kartelada yoksa yazdığınız metin "Kartelada Yok" satırı olur.';
 /** U2-014 (K37): kartela koduna benzeyen metin (ör. BOYA-01.01.03-03). */
-const KOD_GIBI = /^[A-ZÇĞİÖŞÜ]{2,}-?d{2}[.d-]*$/iu;
+const KOD_GIBI = /^[A-ZÇĞİÖŞÜ]{2,}-?\d{2}[.\d-]*$/iu;
 const IPUCU_FIRMA = 'Yapılacak işi kendi kelimelerinizle yazınız; kelimelerin sırası, kısaltma ve Türkçe harf farkı önemli değildir (Örnek: "perv sök"). Listede işlemin birimi ve fiyat aralığı görünür. Kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz.';
 
 /**

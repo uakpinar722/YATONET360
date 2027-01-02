@@ -23,6 +23,9 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
   const [v, setV] = useState<V | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [kaynak, setKaynak] = useState('İşçilik'); const [eksikler, setEksikler] = useState('');
   const [tumuEvet, setTumuEvet] = useState(true); const [fotolar, setFotolar] = useState<File[]>([]); // K32: tek adım teknik kabul
+  // U2-031 (K37): önerilen kontrol listesi iç koduyla (KL-TEK-001) değil adıyla yazılır.
+  const [klAd, setKlAd] = useState<Record<string, string>>({});
+  useEffect(() => { void istek<{ kod: string; ad: string | null }[]>('/kontrol-listesi-kodlari').then((l) => setKlAd(Object.fromEntries(l.filter((x) => x.ad).map((x) => [x.kod, x.ad!])))).catch(() => setKlAd({})); }, []);
   const yukle = () => istek<V>(`/dosya/${id}/teknik-kabul`).then(setV).catch(() => setV(null));
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<unknown>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); await yenile(); return true; } catch (x) { setHata((x as Error).message); return false; } };
@@ -67,7 +70,7 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
     {v.kabulVerir && bekleyen.map((e) => <div key={e.kimlik} className="soru">
       <span>{e.is_emri_no} · Firma işi bitirdi</span>
       {v.garanti.tanimli && <><label htmlFor={`tk-gk-${e.kimlik}`}>Garanti Kaynağı</label><select id={`tk-gk-${e.kimlik}`} value={kaynak} onChange={(x) => setKaynak(x.target.value)}>{GARANTI_KAYNAGI.map((k) => <option key={k}>{k}</option>)}</select></>}
-      {!listeVar && v.onerilenListe && <Aciklama>{`Kontrol listesi: ${ay(v.onerilenListe)} (işin branşına göre önerildi). Başka liste gerekiyorsa yukarıdan seçip açabilirsiniz.`}</Aciklama>}
+      {!listeVar && v.onerilenListe && <Aciklama>{`Kontrol listesi: ${ay(klAd[v.onerilenListe] ?? 'Teknik Branş Kontrol Listesi')} (işin branşına göre önerildi). Başka liste gerekiyorsa yukarıdan seçip açabilirsiniz.`}</Aciklama>}
       <label className="kutu"><input type="checkbox" checked={tumuEvet} onChange={(x) => setTumuEvet(x.target.checked)} /><span>Tüm maddeler Evet (istisnaları listede tek tek değiştiriniz)</span></label>
       <label htmlFor={`tk-f-${e.kimlik}`}>Kanıt Fotoğrafları {kanitGerekir ? '' : <span className="istege-bagli">(İsteğe Bağlı)</span>}</label>
       <input id={`tk-f-${e.kimlik}`} type="file" accept="image/*,application/pdf" multiple onChange={(x) => setFotolar([...(x.target.files ?? [])])} />

@@ -25,7 +25,8 @@ export function AnlikMesaj() {
       for (const k of l) {
         const hedef = k.type === 'characterData' ? k.target.parentElement : k.target instanceof Element ? k.target : null;
         const ad = hedef?.closest('[role="status"], [role="alert"]'); if (ad) { incele(ad); continue; }
-        for (const d of k.addedNodes) if (d instanceof Element) { const e = d.matches('[role="status"], [role="alert"]') ? d : d.querySelector('[role="status"], [role="alert"]'); if (e) incele(e); }
+        // U2-034 (K37): düğmeyle yeni bir ekran ya da form açıldığında (başlık veya form içeren kap) içindeki sabit dikkat kutusu (ör. "Bu form acil durumlar için değildir") anlık ileti olarak tekrarlanmaz.
+        for (const d of k.addedNodes) if (d instanceof Element) { if (!d.matches('[role="status"], [role="alert"]') && (d.matches('form') || d.querySelector('form, h1, h2'))) continue; const e = d.matches('[role="status"], [role="alert"]') ? d : d.querySelector('[role="status"], [role="alert"]'); if (e) incele(e); }
       }
     });
     g.observe(document.body, { childList: true, subtree: true, characterData: true });

@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import './stil.css';
 import './stil_ilk.css';
 import './stil_kabuk.css';
+import './ciftTik'; // U2-036 (K37): çift tıklama kilidi
 import { Bekleme } from './Bekleme';
 import { EgitimSeridi, Uygulama } from './Uygulama';
 import { dugmeRengiBaslat } from './dugme_renk';

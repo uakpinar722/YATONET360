@@ -171,7 +171,7 @@ export const BILDIRIM_TAMAMLANDI = (n = 'n') => `(EXISTS (SELECT 1 FROM is_karti
  * onay bağlantısındaki onay bekliyor, yeni iş emri yanıt bekliyor, keşif paketi iade edildi, fatura düzenleme bildiriminde firma faturası girilmedi, eksper teklif onayı bekliyor,
  * teslime hazır dosyada teslim yapılmadı. Diğerleri bilgi bildirimidir: listede görülünce okunmuş sayılır ve Geçmiş altında kalır. n: bildirim tablosunun takma adı.
  */
-export const BILDIRIM_ISLEM_BEKLER = (n = 'n') => `(EXISTS (SELECT 1 FROM is_karti ik WHERE ik.kimlik = ${n}.is_ref AND ik.durum IN ('Bekliyor', 'İade Edildi'))
+export const BILDIRIM_ISLEM_BEKLER = (n = 'n') => `(EXISTS (SELECT 1 FROM is_karti ik WHERE ik.kimlik = ${n}.is_ref AND ik.durum IN ('Bekliyor', 'İade Edildi') AND NOT coalesce(ik.bugun_disi, false) /* U2-040 (K37): Bugün'e düşmeyen kart sayılmaz */)
   OR (${n}.olay_anahtari ~ '^onay-bag:[0-9a-f-]{36}$' AND EXISTS (SELECT 1 FROM onay_talebi ot WHERE ot.kimlik = substr(${n}.olay_anahtari, 10)::uuid AND ot.durum = 'Bekliyor' AND ot.son_gecerlilik > now()))
   OR (${n}.olay_anahtari LIKE 'is-emri:%' AND EXISTS (SELECT 1 FROM is_emri e WHERE e.kimlik::text = split_part(${n}.olay_anahtari, ':', 2) AND e.statu = 'Kabul Bekliyor'))
   OR (${n}.olay_anahtari LIKE 'kesif-paketi-iade:%' AND EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.kimlik::text = split_part(${n}.olay_anahtari, ':', 2) AND p.durum = 'İade Edildi'))

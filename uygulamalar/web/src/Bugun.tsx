@@ -131,7 +131,9 @@ function KartOzet({ k }: { k: Kart }) {
 }
 /** KRT-2 C: tamamı büyük harfle yazılmış özet yalnız gösterimde cümle düzenine çevrilir (veri değişmez). */
 // K35 (U1-023): rakam içeren sözcükler (dosya ve iş emri numaraları, LGM-2026-12-0166) küçültülmez.
-const gosterimDuzeni = (x: string) => (/\p{L}/u.test(x) && x === x.toLocaleUpperCase('tr') ? x.split(/(\s+)/).map((s, i) => (/\d/.test(s) ? s : i === 0 ? s.charAt(0) + s.slice(1).toLocaleLowerCase('tr') : s.toLocaleLowerCase('tr'))).join('') : x);
+// U2-044 (K37): para birimi ve kısaltmalar (EUR, TL, KDV…) küçültülmez ("5.390,00 eur" yazılmaz).
+const KISALTMA = new Set(['EUR', 'TL', 'USD', 'GBP', 'KDV', 'LGM', 'IBAN', 'SGK', 'ISG', 'İSG']);
+const gosterimDuzeni = (x: string) => (/\p{L}/u.test(x) && x === x.toLocaleUpperCase('tr') ? x.split(/(\s+)/).map((s, i) => (/\d/.test(s) || KISALTMA.has(s.replace(/[.,;:·]/g, '')) ? s : i === 0 ? s.charAt(0) + s.slice(1).toLocaleLowerCase('tr') : s.toLocaleLowerCase('tr'))).join('') : x);
 
 /** KRT-2 A: başlık satırının sağında tek durum: gecikmişse kırmızı "⏱ n gün gecikti" (24 saatten azsa "n sa gecikti"), değilse "Son: gg.aa ss:dd"; son tarih yoksa hiçbiri. */
 /** SDE-1: yalin verilirse "Son:" öneki yazılmaz (Sıradaki İşlerim listesinin Son Tarih sütunu). */
@@ -380,7 +382,7 @@ function OlayYoneticisiKarti({ varsa }: { varsa?: (n: number) => void }) {
   const yk = () => void istek<OlayKarti[]>('/olay/yoneticisi-oldugum').then(setL).catch(() => setL([]));
   useEffect(yk, []);
   if (l.length === 0) return null;
-  return <>{l.map((x) => <div key={x.kimlik} className="hata kart-sol olay-kart" data-t="olay-yoneticisi"><div className="ust2"><b>Olay Yöneticisi: Siz · <span className="dno">{x.olay_no}</span></b><Rozet s="kirmizi" c="Acil" /></div>
+  return <>{l.map((x) => <div key={x.kimlik} className="hata kart-sol olay-kart" data-t="olay-yoneticisi"><div className="ust2"><b>Olay Yöneticisi: Siz · <span className="dno">{/^LGM-OL-\d+$/.test(x.olay_no) ? x.olay_no : x.olay_turu}</span></b>{/* U2-012 (K37): deneme ya da iç kodlu numara (DNM-…) yerine olay türü */}<Rozet s="kirmizi" c="Acil" /></div>
     {/* CEO 31.12.2026: acil olay kartı ferah: etiketler aynı sütunda, değerler hizalı; bilgilendirilecek makamlar çip */}
     <dl className="ozet-tanim olay-tanim">
       <div className="ot-satir"><dt>Olay Türü</dt><dd>{x.olay_turu}</dd></div>
