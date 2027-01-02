@@ -230,7 +230,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <tr><td data-ad="Kalem"><b>Genel Toplam</b></td><td /><td /><td /><td /><td data-ad="Tutar" className="tutar"><b>{eur(toplam)}</b></td><td /></tr></tbody></STablo></div>}
       <div className="dugmeler"><button type="button" className="btn2 kucuk birincil cerceve" onClick={ftDigerEkle}>Kalem Ekle</button></div>
       <TurOzeti k={fiyatKalemleri.map((k) => ({ tur: k.tur ?? 'Onarım', tutar: tutarHesap(k) ?? 0 }))} />
-      {/* BTN-3 (CEO 30.12.2026): düğme Teknik Rapor ve Fiyat Teklifi eksiklerinin tamamını bekler; gerekçe ikisini birlikte sayar. */}{eksik.length > 0 && <DurumSatiri tur="dikkat" bas="Göndermeden önce lütfen şu bilgileri girmenizi rica ederiz" alanlar={eksik} />}
+      {/* BTN-3 (CEO 30.12.2026): düğme Teknik Rapor ve Fiyat Teklifi eksiklerinin tamamını bekler; gerekçe ikisini birlikte sayar. */}<EksikSatiri eksik={eksik} eylem="Gönderilemez" />{/* U4-Y04 (K39): Fiyat Teklifine geçişte gönderim denenmeden çift uyarı çıkmaz; sarı satır yalnız gönderim denemesinde, kapalı düğmede sessiz not (K38 kuralı) */}
       <button className="btn2 birincil" disabled={eksik.length > 0} onClick={gonder}>Teknik Rapor ve Fiyat Teklifini Gönder</button>
     </>}
   </Blok>;

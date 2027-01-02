@@ -64,9 +64,11 @@ export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, ci
     return () => { document.removeEventListener('click', tik, true); document.removeEventListener('submit', gonder, true); document.removeEventListener('input', girdi, true); document.removeEventListener('change', girdi, true); document.removeEventListener('focusin', odakGir, true); document.removeEventListener('focusout', odakCik, true); };
   }, []);
   // K35-Y3: bu formda yazmadan eksik sayısı artarsa (başarılı kayıttan sonra form boşaldı) sarı satır ve not susar; eksik kalmayınca deneme sıfırlanır.
-  useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi.current > 600) { setDeneme(false); setKayitSonrasi(true); } if (!eksik.length) setDeneme(false); onceki.current = eksik.length; }, [eksik.length]);
+  // U4-Y01 (K39): bağlı düğmeye basıldıktan (deneme) sonra eksik sayısı artarsa form başarılı kayıttan sonra boşalmıştır; son yazmanın üzerinden 600 ms geçmemiş olsa da susar.
+  useEffect(() => { if (eksik.length > onceki.current && (deneme || Date.now() - sonGirdi.current > 600)) { setDeneme(false); setKayitSonrasi(true); } if (!eksik.length) setDeneme(false); onceki.current = eksik.length; }, [eksik.length]);
   const u0 = KULLANICI_USLUBU.tur;
-  if (!eksik.length || kayitSonrasi) return <span ref={capa} className="eksik-capa" hidden />;
+  const bosaldi = deneme && eksik.length > onceki.current; // U4-Y01: boşalma ilk çizimde de susar (etki çalışmadan sarı satır ve anlık ileti bir kez görünüyordu)
+  if (!eksik.length || kayitSonrasi || bosaldi) return <span ref={capa} className="eksik-capa" hidden />;
   if (!deneme) {
     // Y-04 (K38): kapalı düğmenin yanında kısa ve nazik not (yazılmakta olan alan hariç); iç kullanıcıda yalnız kullanılan formda.
     const gorunen = eksik.filter((x) => !odak || !(odak === x || odak.startsWith(x) || x.startsWith(odak)));
