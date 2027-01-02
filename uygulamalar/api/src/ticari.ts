@@ -195,7 +195,7 @@ export async function teslimEngeli(db: Db, dosya: string): Promise<string | null
   const d = (await db.query(`SELECT d.musteri_turu, d.teslim_istisnasi, d.calisma_durduruldu, y.takyidat FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (d.calisma_durduruldu) return 'Çalışmalar durdurulmuştur.';
   const em = await emniyetEngeli(db, dosya); if (em) return em;
-  if ((d.takyidat as string[]).some((x) => x === 'Haciz' || x.startsWith('İhtiyati')) && !(await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Takyidat Değerlendirmesi' AND nesne_kimligi = $1 AND durum = 'Tamamlandı'`, [dosya])).rowCount) return 'Takyidatlı yatın teslimi için Hukuk ve Uyum değerlendirmesi bekleniyor.';
+  if ((d.takyidat as string[]).some((x) => x === 'Haciz' || x.startsWith('İhtiyati')) && !(await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Takyidat Değerlendirmesi' AND nesne_kimligi = $1 AND durum = 'Tamamlandı'`, [dosya])).rowCount) return 'Hacizli veya tedbirli yatın teslimi için Hukuk ve Uyum değerlendirmesi bekleniyor.';
   // YG-1434: kabul testi ve teknik kabul (KK onayı) olmadan teslim başlamaz; ödeme istisnası bu kilidi açmaz.
   const ka = (await db.query(`SELECT count(*)::int n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK', 'GR') AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') AND coalesce(teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul')`, [dosya])).rows[0].n;
   if (ka) return `Teslim için ${ka} iş emrinin teknik kabulü bekleniyor.`;

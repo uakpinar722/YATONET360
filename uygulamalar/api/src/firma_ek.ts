@@ -1043,7 +1043,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     }
     if (istisna) {
       const no = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no; const hud = await rolId(b.db, HUD);
-      await kartAc(b.db, { tur: 'Acil Taşıma Bildirimi', kategori: 'gorev', baslik: `${no} · Tedbirli Yat Acil ${g.tur}`, ozet: `${istisna} riski nedeniyle onay beklenmeden ${g.tur!.toLocaleLowerCase('tr-TR')} yapıldı (${g.ekipman.trim()}); takyidat değerlendirmesini yapınız.`, oncelik: 'Kritik', sahipRol: hud, nesneTuru: 'Dosya', nesneKimligi: id });
+      await kartAc(b.db, { tur: 'Acil Taşıma Bildirimi', kategori: 'gorev', baslik: `${no} · Tedbirli Yat Acil ${g.tur}`, ozet: `${istisna} riski nedeniyle onay beklenmeden ${g.tur!.toLocaleLowerCase('tr-TR')} yapıldı (${g.ekipman.trim()}); haciz ve tedbir değerlendirmesini yapınız.`, oncelik: 'Kritik', sahipRol: hud, nesneTuru: 'Dosya', nesneKimligi: id });
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Tedbirli Yat Acil Taşıma', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { tur: g.tur, acilRisk: istisna }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     }
     if (g.suAlma === 'Su Alma Var') { const d = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0]; await kartAc(b.db, { tur: 'Su Alma Tedbiri', kategori: 'gorev', baslik: `${d.dosya_no} · Denize İndirmeden Sonra Su Alma`, ozet: 'Yat tekrar kaldırılmalı veya acil tedbir alınmalıdır.', oncelik: 'Kritik', sahipKullanici: d.dosya_sorumlusu_ref ?? o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id }); }

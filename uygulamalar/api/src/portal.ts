@@ -129,7 +129,7 @@ export async function mulkiyetBeyaniUygula(c: PoolClient, dosya: string, f: any,
   const t = { dosya_ref: dosya, alici_kullanici_ref: beyanEden };
   const yat = (await c.query(`SELECT d.yat_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
   await yatKayitGuncelle(c, { kimlik: esit(yat.yat_ref) }, { mulkiyet_turu: f.mulkiyet, takyidat: f.takyidat, lehtar_adi: f.lehtar?.trim() || null, beyan_zamani: zaman, beyan_eden_ref: t.alici_kullanici_ref, fatura_bilgisi_beyani: koru(String(f.faturaBilgisi ?? '').trim() || null), guncelleme_zamani: SIMDI }); // YG-476: fatura bilgileri aynı beyanda
-  await izYaz(c, { aktor, eylem: 'Mülkiyet ve Takyidat Beyanı', nesneTuru: 'Yat', nesneKimligi: yat.yat_ref, yeni: { mulkiyet: f.mulkiyet, takyidat: f.takyidat }, sonuc: 'Başarılı' });
+  await izYaz(c, { aktor, eylem: 'Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı' /* TKY-Ö2: işlem geçmişinde görünür; eski kayıtlar eski adla kalır */, nesneTuru: 'Yat', nesneKimligi: yat.yat_ref, yeni: { mulkiyet: f.mulkiyet, takyidat: f.takyidat }, sonuc: 'Başarılı' });
   // YG-1446: lehtar beyan edilmiş ve muvafakat yoksa BLD-07 ile muvafakat belgesi istenir.
   if (await muvafakatKilidi(c, t.dosya_ref)) {
     const s = (await c.query(`SELECT d.yazisma_dili, d.vefat_isareti, y.yat_adi, x.telefon, x.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi x ON x.dosya_ref = d.kimlik AND x.taraf_rolu = 'Yat Sahibi' AND x.aktif WHERE d.kimlik = $1 LIMIT 1`, [t.dosya_ref])).rows[0];
@@ -146,7 +146,7 @@ export async function mulkiyetBeyaniUygula(c: PoolClient, dosya: string, f: any,
     // F5a-B8 (CEO 27.12.2026, A): "Taraf Yat Belgesindeki Malik Olmalı" kartı açılmaz; malik dosyada taraf değilse Dosya sayfasında tek satır yönlendirme görünür (yetkili_malik.ts malikYonlendirmeleri).
   }
   // YG-104: hacizli veya tedbirli yat Hukuk, Risk ve Uyum Direktörünün onayı olmadan taşınmaz; takyidat değerlendirmesi açılır.
-  if (f.takyidat.some((x: string) => x === 'Haciz' || x.startsWith('İhtiyati'))) await kartAc(c, { tur: 'Takyidat Değerlendirmesi', baslik: `${yat.dosya_no} · Takyidat Değerlendirmesi`, ozet: f.takyidat.join(', '), oncelik: 'Yüksek', kategori: 'islem', sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
+  if (f.takyidat.some((x: string) => x === 'Haciz' || x.startsWith('İhtiyati'))) await kartAc(c, { tur: 'Takyidat Değerlendirmesi' /* teknik kart türü; başlık sade (TKY-Ö2) */, baslik: `${yat.dosya_no} · Haciz ve Tedbir Değerlendirmesi`, ozet: f.takyidat.join(', '), oncelik: 'Yüksek', kategori: 'islem', sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
   // YG-1463: paylı yatta tek yetkili malik atama adımı. F5a-B8 (CEO 27.12.2026, A): "Yetkili Malik Atanacak" kartı açılmaz; yetkili malik seçilene kadar Dosya sayfasında tek satır yönlendirme görünür.
 }
 
@@ -155,7 +155,7 @@ export async function beyanIste(c: Db, dosya: string, web: string, hazirlayan: s
   const r = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, y.yat_adi, y.beyan_zamani, t.kimlik AS taraf, t.kisi_adi_soyadi, t.telefon, t.eposta, t.kullanici_ref FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
   if (!r?.taraf || r.beyan_zamani || (!r.telefon && !r.eposta)) return false;
   if ((await c.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-11' AND durum = 'Bekliyor'`, [dosya])).rowCount) return false;
-  await onayTalebiAc(c, { dosya, ony: 'ONY-11', dil: r.yazisma_dili === 'İngilizce' ? 'en' : 'tr', alanlar: { Yat: r.yat_adi, Yacht: r.yat_adi }, formTuru: 'Mülkiyet Beyanı', taraf: r.taraf, kullanici: r.kullanici_ref, aliciAd: r.kisi_adi_soyadi, telefon: r.telefon, eposta: r.eposta, belgeAdi: 'Mülkiyet ve Takyidat Beyanı', hazirlayan, webAdresi: web });
+  await onayTalebiAc(c, { dosya, ony: 'ONY-11', dil: r.yazisma_dili === 'İngilizce' ? 'en' : 'tr', alanlar: { Yat: r.yat_adi, Yacht: r.yat_adi }, formTuru: 'Mülkiyet Beyanı', taraf: r.taraf, kullanici: r.kullanici_ref, aliciAd: r.kisi_adi_soyadi, telefon: r.telefon, eposta: r.eposta, hazirlayan /* TKY-Ö2: belge adı onaylı metnin başlığıdır (dile göre; eskiden sabit 'Mülkiyet ve Takyidat Beyanı') */, webAdresi: web });
   return true;
 }
 

@@ -395,7 +395,7 @@ describe('SDL-K7: mülkiyet beyanı ihbar formunda', () => {
     const d = await ac(t.json().kimlik);
     expect(await onySayisi(d)).toBe(0);
     expect(await yatBeyani(d)).toMatchObject({ mulkiyet_turu: 'Malik', takyidat: ['Yok'], beyan_eden_ref: null, beyanli: true });
-    expect((await sup.query(`SELECT aktor_ref FROM denetim_izi WHERE eylem = 'Mülkiyet ve Takyidat Beyanı' AND nesne_kimligi = (SELECT yat_ref::text FROM dosya WHERE kimlik = $1)`, [d])).rows[0].aktor_ref).toBe(K.ds);
+    expect((await sup.query(`SELECT aktor_ref FROM denetim_izi WHERE eylem = 'Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı' AND nesne_kimligi = (SELECT yat_ref::text FROM dosya WHERE kimlik = $1)`, [d])).rows[0].aktor_ref).toBe(K.ds);
   });
   it('beyan verilmezse bugünkü gibi ayrı ONY-11 istenir', async () => {
     const t = await lgmIhbar('Yat Sahibi'); expect(t.statusCode).toBe(200);

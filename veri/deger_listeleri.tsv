@@ -1770,7 +1770,7 @@ LST_MUKERRERLIK_SONUCU	Ayrı olay (gerekçeli)	Benzer kayıt aynı olaya ait de�
 LST_MUKERRER_KARARI	Karar bekliyor	Kararı Strateji ve Paydaş İlişkileri Direktörü verir	Ana Veri xlsx Bağlama Noktaları	1
 LST_MUKERRER_KARARI	Ayrı nokta	Kararı Strateji ve Paydaş İlişkileri Direktörü verir	Ana Veri xlsx Bağlama Noktaları	2
 LST_MUKERRER_KARARI	Birleştirildi	Kararı Strateji ve Paydaş İlişkileri Direktörü verir	Ana Veri xlsx Bağlama Noktaları	3
-LST_MULKIYET_TURU	Malik	Yat sahibinin mülkiyetinde, takyidatsız veya takyidatı ayrıca beyan edilmiş	Yat Onarım 7.2; Kurumsal 7.2	1
+LST_MULKIYET_TURU	Malik	Yat sahibinin mülkiyetinde; kısıtlama yok ya da ayrıca beyan edilmiş	Yat Onarım 7.2; Kurumsal 7.2	1
 LST_MULKIYET_TURU	Finansal kiralama (leasing)	Mülkiyet leasing şirketinde, kullanım yat sahibinde	Yat Onarım 7.2; Kurumsal 7.2	2
 LST_MULKIYET_TURU	Kredi / ipotekli	Yat üzerinde banka veya finans kuruluşu lehine ipotek/rehin	Yat Onarım 7.2; Kurumsal 7.2	3
 LST_MULKIYET_TURU	Miras (elbirliği)	Mirasçılar elbirliğiyle malik; Yetkili Malik Atama mirasçılara açılır (SMS kodlu beyan, noter yok); atama ve mirasçılık belgesi olmadan teslim yok	(denetim 22.10 (K-207–K-210 uygulaması))	4
@@ -2219,7 +2219,7 @@ LST_TAKIP_BASAMAGI	Şüpheli alacak kararı			5
 LST_TAKIP_BASAMAGI	Alacak silme kararı			6
 LST_TAKVIM_TURU	Takvim günü	Takvim günü/saati ile süre		1
 LST_TAKVIM_TURU	Çalışma günü	Mesai (Pazartesi–Cuma 09:00–18:00, Cumartesi 09:00–15:00) ile süre		2
-LST_TAKYIDAT	Yok	Bilinen takyidat yok	Yat Onarım 7.2; Kurumsal 7.2	1
+LST_TAKYIDAT	Yok	Bilinen kısıtlama yok	Yat Onarım 7.2; Kurumsal 7.2	1
 LST_TAKYIDAT	Rehin / ipotek	Gemi ipoteği veya rehin	Yat Onarım 7.2; Kurumsal 7.2	2
 LST_TAKYIDAT	Haciz	İcra haczi	Yat Onarım 7.2; Kurumsal 7.2	3
 LST_TAKYIDAT	İhtiyati tedbir / ihtiyati haciz	Mahkeme kararıyla tedbir	Yat Onarım 7.2; Kurumsal 7.2	4

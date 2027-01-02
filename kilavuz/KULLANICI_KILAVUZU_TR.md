@@ -444,7 +444,7 @@ Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya 
 
 ### Dosyalarım
 
-Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır. İş emrinin Saha Kayıtları bölümündeki başlangıç toplantısı yalnız gerekli olması durumunda yapılır (ör. birden çok ekibin aynı alanda çalışacağı ya da iş sınırlarının, enerji ve akışkan izolasyonunun taraflarla netleştirilmesi gereken işlerde); yapılırsa kaydını orada girersiniz. Toplantı kaydı işe başlamayı, zorunlu formları ve kapanışı beklemez.
+Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, hacizli veya tedbirli yat ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır. İş emrinin Saha Kayıtları bölümündeki başlangıç toplantısı yalnız gerekli olması durumunda yapılır (ör. birden çok ekibin aynı alanda çalışacağı ya da iş sınırlarının, enerji ve akışkan izolasyonunun taraflarla netleştirilmesi gereken işlerde); yapılırsa kaydını orada girersiniz. Toplantı kaydı işe başlamayı, zorunlu formları ve kapanışı beklemez.
 
 ### Gelen Kutusu
 
@@ -1444,7 +1444,7 @@ Bu sayfada kapsamlı kök neden kararını verir, Kritik ve Emniyet işaretli uy
 
 ### Onaylar
 
-Bu sayfada KVKK başvurusu kararını, imha listesini, rıza kontrolünü, yasal talepte firma kimliği açıklamasını, takyidatlı yat işlemlerini ve yurt dışı onaylarını karara bağlarsınız.
+Bu sayfada KVKK başvurusu kararını, imha listesini, rıza kontrolünü, yasal talepte firma kimliği açıklamasını, hacizli veya tedbirli yat işlemlerini ve yurt dışı onaylarını karara bağlarsınız.
 
 ### Hukuk
 

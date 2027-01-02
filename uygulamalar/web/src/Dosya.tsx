@@ -304,7 +304,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <label htmlFor="i-sa">Adı Soyadı veya Unvanı</label><input id="i-sa" value={sahipAd} onChange={(e) => setSahipAd(e.target.value)} />
       <div className="iki-tarih"><div><label htmlFor="i-st">Telefon</label><input id="i-st" value={sahipTel} onChange={(e) => setSahipTel(e.target.value)} /></div><div><label htmlFor="i-se">E-posta</label><input id="i-se" type="email" value={sahipEp} onChange={(e) => setSahipEp(e.target.value)} /></div></div>
       {/* SDL-K7 (CEO 31.12.2026): ihbar eden yat sahibiyse mülkiyet beyanı burada alınır; dosya açılınca ayrı onay istenmez. Boş bırakılırsa beyan açılışta ayrıca istenir. */}
-      {tur === 'Yat Sahibi' && <><Bolum b="Mülkiyet ve Takyidat Beyanı (Yat Sahibinden)" /><Aciklama>Yat sahibinin beyanını seçiniz. Bilinmiyorsa boş bırakınız; beyan dosya açılınca yat sahibinden ayrıca istenir.</Aciklama>
+      {tur === 'Yat Sahibi' && <><Bolum b="Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı (Yat Sahibinden)" /><Aciklama>Yat sahibinin beyanını seçiniz. Bilinmiyorsa boş bırakınız; beyan dosya açılınca yat sahibinden ayrıca istenir.</Aciklama>
         <MulkiyetAlanlari onek="i-mb" b={bey} degis={setBey} ikinciKisi /></>}
       <Bolum b="Olay" />
       <label htmlFor="i-konum">Adres (Yatın Mevcut Konumu)</label><ListeKutusu id="i-konum" secenekler={yerler} sira={yerEslesme} deger={konum} degis={setKonum} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
@@ -972,7 +972,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       <TeklifTalebiBolumu id={id} roller={roller} />
       <TedarikBolumu id={id} roller={roller} />
       <Blok baslik="Yat Belgeleri ve Kışlama">
-        <div>Mülkiyet Türü: {d.yat.mulkiyet_turu ?? '---'} · Takyidat: {(d.yat.takyidat ?? []).length ? d.yat.takyidat!.join(', ') : 'Yok'} · Lehtar: {d.yat.lehtar_adi ?? (d.yat.lehtar_var ? 'Kayıtlı' : 'Yok')}</div>
+        <div>Mülkiyet Türü: {d.yat.mulkiyet_turu ?? '---'} · Yat Üzerindeki Kısıtlamalar: {(d.yat.takyidat ?? []).length ? d.yat.takyidat!.join(', ') : 'Yok'} · Lehtar: {d.yat.lehtar_adi ?? (d.yat.lehtar_var ? 'Kayıtlı' : 'Yok')}</div>
         <div>MMSI: {d.yat.mmsi ?? '---'} · Motor: {d.yat.motor_marka_model ? `${d.yat.motor_adedi ? `${d.yat.motor_adedi} x ` : ''}${d.yat.motor_marka_model}${d.yat.motor_gucu_hp ? ` (${Number(d.yat.motor_gucu_hp).toLocaleString('tr-TR')} HP)` : ''}` : '---'}</div>
         <div>Sicil Limanı: {d.yat.sicil_limani ?? '---'} · Kışlama Yeri: {d.yat.kislama_yeri ?? '---'} · Yabancı Yat Belgesi: {d.yat.yabanci_yat_belgesi ?? '---'}{d.yat.yabanci_yat_belge_no ? ` (${d.yat.yabanci_yat_belge_no})` : ''} · Geçerlilik: {d.yat.yabanci_yat_belge_gecerlilik ?? '---'} · Geçici İthalat Bitişi: {d.yat.gecici_ithalat_bitis ?? '---'} · Türkiye'de Kalış Bitişi: {d.yat.turkiye_kalis_bitis ?? '---'}</div>
         {yd ? <div className="tam">

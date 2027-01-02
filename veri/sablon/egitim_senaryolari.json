@@ -1267,7 +1267,7 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Yat leasingli; Mülkiyet ve Takyidat Beyanında lehtar olarak kiralayan şirket yazılı. Yat sahibi teklifi hemen onaylamak istiyor; lehtar muvafakati henüz gelmedi.",
+    "durum": "Yat leasingli; Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanında lehtar olarak kiralayan şirket yazılı. Yat sahibi teklifi hemen onaylamak istiyor; lehtar muvafakati henüz gelmedi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -44787,14 +44787,14 @@
       "metin": "Talebi yat sahibinin onayına yönlendiririm."
      },
      {
-      "metin": "Takyidat değerlendirmesini yapıp taşıma talebini karara bağlarım; onayım olmadan hacizli yat taşınmaz ve tesis değiştirmez.",
+      "metin": "Haciz ve tedbir değerlendirmesini yapıp taşıma talebini karara bağlarım; onayım olmadan hacizli yat taşınmaz ve tesis değiştirmez.",
       "dogru": true
      },
      {
       "metin": "Taşıma operasyonel bir karar olduğundan Operasyon Müdürüne bırakırım."
      }
     ],
-    "aciklama": "Hacizli veya tedbirli yat Hukuk, Risk ve Uyum Direktörünün onayı olmadan taşınmaz ve tesis değiştirmez; sistem Hukuk ve Uyum Takyidat Değerlendirmesi adımını sağlar.",
+    "aciklama": "Hacizli veya tedbirli yat Hukuk, Risk ve Uyum Direktörünün onayı olmadan taşınmaz ve tesis değiştirmez; sistem Hukuk ve Uyum Haciz ve Tedbir Değerlendirmesi adımını sağlar.",
     "kaynak": "YG-104; YG-143; Rol Görev Tanımı Olay bazlı (K-175)"
    },
    {
@@ -44828,7 +44828,7 @@
       "metin": "Onayım alınmadan taşındığı için yatın eski yerine dönmesini isterim."
      },
      {
-      "metin": "Onayın beklenmediği istisnayı kabul eder, kayda geçen gerekçeyi ve yatın yeni konumunu takyidat yönünden değerlendiririm.",
+      "metin": "Onayın beklenmediği istisnayı kabul eder, kayda geçen gerekçeyi ve yatın yeni konumunu haciz ve tedbir yönünden değerlendiririm.",
       "dogru": true
      },
      {
@@ -44840,7 +44840,7 @@
    },
    {
     "rol": "Hukuk, Risk ve Uyum Direktörü",
-    "durum": "Onarım bitti; takyidatlı dosyada teslim onayı talebi size geldi.",
+    "durum": "Onarım bitti; hacizli veya tedbirli yatın dosyasında teslim onayı talebi size geldi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -44851,12 +44851,12 @@
       "metin": "Teslimi yat sahibinin talebiyle hemen yaptırırım."
      },
      {
-      "metin": "Takyidatlı dosyada teslim onayını ben veririm; haciz durumunu değerlendirerek kararımı kaydederim.",
+      "metin": "Hacizli veya tedbirli yatın dosyasında teslim onayını ben veririm; haciz durumunu değerlendirerek kararımı kaydederim.",
       "dogru": true
      }
     ],
-    "aciklama": "Takyidatlı veya risk olaylı dosyada teslim onayı Hukuk, Risk ve Uyum Direktörünündür.",
-    "kaynak": "YG-1696 (Onaylar · Takyidatlı Yat); K-175"
+    "aciklama": "Hacizli veya tedbirli yatın ya da risk olaylı dosyada teslim onayı Hukuk, Risk ve Uyum Direktörünündür.",
+    "kaynak": "YG-1696 (Onaylar · Hacizli veya Tedbirli Yat); K-175"
    }
   ]
  },
@@ -53482,7 +53482,7 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Yat ipotekli; Mülkiyet ve Takyidat Beyanında lehtar kayıtlı ama lehtar muvafakati yüklenmedi. Yat sahibi ayrı teklifi hemen onaylamak istiyor.",
+    "durum": "Yat ipotekli; Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanında lehtar kayıtlı ama lehtar muvafakati yüklenmedi. Yat sahibi ayrı teklifi hemen onaylamak istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
