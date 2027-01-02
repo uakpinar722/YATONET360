@@ -7,7 +7,7 @@ import { isoZaman, tarihSaat, digerAd } from './bicim';
 import { PeriyodikTakvimim } from './Akademi';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { SonTarih } from './SonTarih';
@@ -67,9 +67,22 @@ export function PeriyodikIslerSayfasi() {
   return <><h1>Periyodik İşler</h1><PeriyodikTakvimim /><PeriyodikIsler /><GozdenGecirmeSorulari /></>;
 }
 
+/**
+ * RHB-1, RHB-3 (CEO 02.01.2027, karar 128): Haftalık Operasyon (TPL-02) her Pazartesi 10:00; Yıllık Gözden Geçirme (TPL-05) Mart ayında (olağan genel kurul
+ * hesap dönemi sonundan itibaren 3 ay içinde). Tarih alanı boşsa bu türlerde önerilen zaman doldurulur; kullanıcı değiştirebilir, ayrıca kontrol konmaz.
+ */
+const iki = (n: number) => String(n).padStart(2, '0');
+const yerel = (d: Date) => [d.getFullYear(), iki(d.getMonth() + 1), iki(d.getDate())].join('-') + 'T10:00';
+export function onerilenZaman(kod: string, simdi = new Date()): string {
+  if (kod === 'TPL-02') { const d = new Date(simdi); d.setHours(10, 0, 0, 0); let g = (8 - d.getDay()) % 7; if (g === 0 && simdi >= d) g = 7; d.setDate(d.getDate() + g); return yerel(d); }
+  if (kod === 'TPL-05') { const y = simdi.getMonth() > 2 ? simdi.getFullYear() + 1 : simdi.getFullYear(); const d = new Date(y, 2, 1, 10); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); while (d < simdi && d.getMonth() === 2) d.setDate(d.getDate() + 7); return yerel(d.getMonth() === 2 ? d : new Date(y, 2, 31, 10)); }
+  return '';
+}
+const ZAMAN_NOTU: Record<string, string> = { 'TPL-02': 'Haftalık Operasyon Toplantısı her Pazartesi saat 10:00’da yapılır; önerilen tarih bir sonraki Pazartesidir.', 'TPL-05': 'Yıllık Gözden Geçirme Mart ayında yapılır; olağan genel kurul hesap dönemi sonundan itibaren 3 ay içinde (31 Mart’a kadar) yapılır.' };
+
 function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bitti: (id?: string) => void }) {
   const [kod, setKod] = useState(sec.turler[sec.turler.length - 1]?.kod ?? ''); const [konu, setKonu] = useState(''); const [gundem, setGundem] = useState('');
-  const [zaman, setZaman] = useState(''); const [sure, setSure] = useState(60); const [kritik, setKritik] = useState(false); const [dosyaNo, setDosyaNo] = useState('');
+  const [zaman, setZaman] = useState(() => onerilenZaman(sec.turler[sec.turler.length - 1]?.kod ?? '')); const elle = useRef(false); /* RHB-1/RHB-3: önerilen zaman; elle değiştirilince korunur */ const [sure, setSure] = useState(60); const [kritik, setKritik] = useState(false); const [dosyaNo, setDosyaNo] = useState('');
   const [secili, setSecili] = useState<Record<string, string>>({}); const [cakisan, setCakisan] = useState<string[]>([]); const [hata, setHata] = useState('');
   const tur = sec.turler.find((t) => t.kod === kod);
   const kisiler = Object.keys(secili);
@@ -88,8 +101,8 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
     <form className="ozet" onSubmit={(e) => void gonder(e)}>
       <SonucSatiri hata={hata} />
       <label htmlFor="t-k">Toplantı</label>
-      <select required id="t-k" value={kod} onChange={(e) => { setKod(e.target.value); setKritik(false); }}>{sec.turler.map((t) => <option key={t.kod} value={t.kod}>{t.kod} {t.ad}</option>)}</select>
-      {tur && <Aciklama>{`Katılımcılar: ${ay(tur.katilimcilar)}. Rolü belli olan katılımcılar otomatik eklenir.`}</Aciklama>}
+      <select required id="t-k" value={kod} onChange={(e) => { setKod(e.target.value); setKritik(false); if (!elle.current) setZaman(onerilenZaman(e.target.value)); }}>{sec.turler.map((t) => <option key={t.kod} value={t.kod}>{t.kod} {t.ad}</option>)}</select>
+      {tur && <Aciklama>{`Katılımcılar: ${ay(tur.katilimcilar)}. Rolü belli olan katılımcılar otomatik eklenir.`}</Aciklama>}{ZAMAN_NOTU[kod] && <Aciklama>{ZAMAN_NOTU[kod]}</Aciklama>}
       <label htmlFor="t-o">Konu</label>
       <input required id="t-o" value={konu} onChange={(e) => setKonu(e.target.value)} />
       <label htmlFor="t-d">İlgili Dosya No{tur?.dosyaGerekli ? '' : ' (Varsa)'}</label>
@@ -97,7 +110,7 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
       <label htmlFor="t-g">Gündem</label>
       <textarea id="t-g" rows={2} value={gundem} onChange={(e) => setGundem(e.target.value)} />
       <div className="iki-tarih">
-        <div><label htmlFor="t-z">Tarih ve Saat</label><input required id="t-z" type="datetime-local" value={zaman} onChange={(e) => setZaman(e.target.value)} /></div>
+        <div><label htmlFor="t-z">Tarih ve Saat</label><input required id="t-z" type="datetime-local" value={zaman} onChange={(e) => { elle.current = true; setZaman(e.target.value); }} /></div>
         <div><label htmlFor="t-s">Süre (Dakika)</label><input id="t-s" type="number" min={5} max={600} value={sure} onChange={(e) => setSure(Number(e.target.value))} /></div>
       </div>
       <label>Katılımcı Ekle</label>

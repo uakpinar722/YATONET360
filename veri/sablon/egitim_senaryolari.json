@@ -3589,7 +3589,7 @@
   "adimlar": [
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Perşembe günü yapılacak TPL-02 için hazırlık yapıyorsunuz.",
+    "durum": "Pazartesi saat 10:00’da yapılacak haftalık TPL-02 için hazırlık yapıyorsunuz.",
     "soru": "Gündem ve hazırlık paketini ne zaman yayımlarsınız?",
     "puan": 20,
     "secenekler": [
@@ -3604,7 +3604,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "TPL-02'yi Operasyon Müdürü düzenler; gündem ve hazırlık paketini en geç bir iş günü önce YATONET 360'ta yayımlar.",
+    "aciklama": "TPL-02 her Pazartesi saat 10:00’da yapılır; Operasyon Müdürü düzenler ve gündem ile hazırlık paketini en geç bir iş günü önce YATONET 360'ta yayımlar.",
     "kaynak": "Operasyon Müdürü görev tanımı Haftalık (Ek II §1.8)"
    },
    {
