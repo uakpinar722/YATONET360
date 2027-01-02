@@ -387,8 +387,10 @@ export function OnayEkrani({ belirtec, gomulu, geri, kararVerildi }: { belirtec:
       {/* S4: düğme kanaldan bağımsız "Onaylıyorum"; kodun gittiği gerçek kanal bu bilgi satırında yazılır */}
       {not ? <div className="not" role="status">{not}</div> : t.kodKanali && <div className="not" role="status">{t.kodKanali === 'E-posta Kodu' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`}</div>}
       <SonucSatiri hata={hata} />
-      <button type="button" className="btn2 birincil" onClick={() => void kodIste('SMS')}>SMS Kodu Gönder</button>
-      {t.epostaKodu && <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}
+      {/* Şüphe 2 (KLC-1): telefonu kayıtlı olmayan alıcıya SMS düğmesi gösterilmez; kod e-postayla istenir, kısa ve nazik not düşülür */}
+      {t.telefonSonu ? <button type="button" className="btn2 birincil" onClick={() => void kodIste('SMS')}>SMS Kodu Gönder</button>
+        : <div className="not" role="note">{t.epostaKodu ? 'Kayıtlı bir telefon numaranız bulunmadığından doğrulama kodunuzu e-posta adresinize göndereceğiz.' : 'Kayıtlı bir telefon numaranız ve e-posta adresiniz bulunmadığından kodu gönderemiyoruz. Dosya Sorumlunuz size memnuniyetle yardımcı olacaktır.'}</div>}
+      {t.epostaKodu && <button type="button" className={t.telefonSonu ? 'btn2 kucuk birincil cerceve' : 'btn2 birincil'} onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}
       <label htmlFor="o-k">Doğrulama Kodu</label><input id="o-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
       {hazirlanan.length > 0 && <div className="not" role="status">{hazirlanan.join(' ve ')} hazırlanmaktadır; hazır olduğunda bu ekranda görüntüleyip onayınızı verebilirsiniz.</div>}{/* U2-006 */}
       {/* U4 (K39): kapalı onay düğmesinin yanında kısa ve nazik yönlendirme */}<EksikSatiri eksik={[!tumKutu && 'Onay Kutuları', kod.length !== 6 && 'Doğrulama Kodu (6 Hane)'].filter((x): x is string => Boolean(x))} />
@@ -414,7 +416,8 @@ function AcilErisimKarti({ o, bitti }: { o: { kimlik: string; dosya_no: string |
     try {
       const r = b ?? (await istek<{ belirtec?: string }>(`/portal/onay/${o.kimlik}/ac`, {})).belirtec; if (!r) { bitti(); return; } setB(r); // P-2 (KLC-1): karar verilmişse kart yenilenir
       const e = t ?? await istek<OnayEkran>(`/onay/${r}`); setT(e);
-      await istek(`/onay/${r}/kod`, { kanal: 'SMS' }); setKarar(k); setNot(`Doğrulama kodu ••${e.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`);
+      const eposta = !e.telefonSonu && e.epostaKodu; // Şüphe 2 (KLC-1): telefonu kayıtlı değilse kod e-postayla gider
+      await istek(`/onay/${r}/kod`, { kanal: eposta ? 'E-posta' : 'SMS' }); setKarar(k); setNot(eposta ? 'Kayıtlı bir telefon numaranız bulunmadığından doğrulama kodu e-posta adresinize gönderilmiştir.' : `Doğrulama kodu ••${e.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`);
     } catch (x) { setHata((x as Error).message); }
   };
   const gonder = async () => { setHata(''); try { await istek(`/onay/${b}/karar`, { kod, karar, kutular: kutu }); bitti(); } catch (x) { setHata((x as Error).message); } };

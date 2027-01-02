@@ -281,6 +281,9 @@ export async function portalOnay(Y, T, { baslik, form }) {
   await satir.last().getByRole('button', { name: 'İncele ve Onayla', exact: true }).first().click();
   await p.waitForLoadState('networkidle').catch(() => {}); await bekle(1200);
   await ui.gorunmeli(p, baslik);
+  // Şüphe 2 (K47): deneme yat sahibinin cep telefonu kayıtlı değil (tohum); "SMS Kodu Gönder" görünmemeli, e-posta seçeneği ve kısa not görünmeli.
+  if (await p.getByRole('button', { name: 'SMS Kodu Gönder', exact: true }).count()) Y.bulgu('Şüphe 2: telefonu kayıtlı olmayan yat sahibinin onay ekranında "SMS Kodu Gönder" görünüyor', 'yalnız e-posta seçeneği ve kısa nazik not');
+  else if (!(await p.getByText('Kayıtlı bir telefon numaranız bulunmadığından', { exact: false }).count())) Y.bulgu('Şüphe 2: telefonu kayıtlı olmayan yat sahibinin onay ekranında kodun e-postayla geleceğini söyleyen not yok', 'kısa nazik not');
   const onay = p.getByRole('button', { name: 'Onaylıyorum', exact: true });
   await bosForm(Y, onay, 'Onaylıyorum (kod ve onay kutusu boş)');
   await form(p);
