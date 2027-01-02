@@ -110,7 +110,7 @@ const TAKYIDAT = ['Yok', 'Rehin / ipotek', 'Haciz', 'İhtiyati tedbir / ihtiyati
 /** YG-476, SDL-K7: mülkiyet beyanı formunun denetimi; ONY-11 ekranı ve ihbar formu (portal ve LGM) aynı kuralı kullanır. */
 export function mulkiyetFormHatasi(f: any): string | null { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!MULKIYET.includes(f?.mulkiyet)) return 'Mülkiyet türünü seçiniz.';
-  if (!Array.isArray(f?.takyidat) || !f.takyidat.length || f.takyidat.some((x: string) => !TAKYIDAT.includes(x))) return 'Takyidat bilgisini seçiniz.';
+  if (!Array.isArray(f?.takyidat) || !f.takyidat.length || f.takyidat.some((x: string) => !TAKYIDAT.includes(x))) return 'Yat üzerindeki kısıtlamalar bilgisini seçmenizi rica ederiz.';
   if (f.takyidat.includes('Yok') && f.takyidat.length > 1) return '"Yok" seçeneğini tek başına işaretlemenizi rica ederiz.';
   if ((f.mulkiyet !== 'Malik' || f.takyidat.includes('Rehin / ipotek')) && f.mulkiyet !== 'Miras (elbirliği)' && f.mulkiyet !== 'Paylı' && !f.lehtar?.trim()) return f.mulkiyet === 'Finansal kiralama (leasing)' ? 'Kiralayan (leasing) şirketinin adını yazınız.' : 'Lehtar adını yazınız.';
   if (f.mulkiyet !== 'Finansal kiralama (leasing)' && f.malikDegil && !String(f.malikAdi ?? '').trim()) return 'Yat belgesinde malik olarak yazılı kişinin adını yazınız.'; // YG-103

@@ -1048,7 +1048,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (kesifTarihi) {
       kesifZamani = g.kesifZamani ? new Date(g.kesifZamani) : null;
       if (!kesifZamani || Number.isNaN(kesifZamani.getTime())) return y.code(400).send({ hata: 'Keşif tarihini ve saatini giriniz.' });
-      if (kesifZamani.getTime() < Date.now() - 3_600_000) return y.code(400).send({ hata: 'Keşif tarihi ve saati geçmiş bir zaman olamaz.' });
+      if (kesifZamani.getTime() < Date.now() - 3_600_000) return y.code(400).send({ hata: 'Keşif tarihi ve saati geçmişte kalıyor; lütfen ileri bir tarih ve saat seçiniz.' });
     }
     // F4 (CEO 26.12.2026): onarım ve ek iş emrinde firma kabul ederken sağlanan ön koşulların listesi gelir (listede olmayan eksik sayılır; liste YG-368 ile aynı). ÖNK-1 (CEO 02.01.2027): ekranda tek "Tüm ön koşullar sağlandı" kutusu; "Sağlanmayan var" seçilince yalnız sağlanmayan işaretlenir, ekran listeyi buna göre gönderir (kayıt ve iz aynen).
     const onKosulIster = g.yanit === 'Kabul' && ['ON', 'EK'].includes(e.is_emri_turu);

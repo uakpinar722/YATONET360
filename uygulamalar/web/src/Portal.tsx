@@ -306,7 +306,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       setFotoHata(eklenemeyen); setTekrar(Boolean(r.tekrar)); setNo(r.talepNo); taslakTemizle(TK);
     } catch (x) { setHata((x as Error).message); } finally { setGidiyor(false); }
   };
-  const formEksik = [!yat.trim() && 'Yatın Adı', !yer.trim() && 'Yatın Bulunduğu Yer', !ozet.trim() && 'Olay Özeti', !bey.mulkiyet && 'Mülkiyet Türü', bey.mulkiyet && !bey.takyidat.length && 'Takyidat'].filter(Boolean) as string[]; // T3-027; SDL-K7
+  const formEksik = [!yat.trim() && 'Yatın Adı', !yer.trim() && 'Yatın Bulunduğu Yer', !ozet.trim() && 'Olay Özeti', !bey.mulkiyet && 'Mülkiyet Türü', bey.mulkiyet && !bey.takyidat.length && 'Yat Üzerindeki Kısıtlamalar'].filter(Boolean) as string[]; // T3-027; SDL-K7
   if (no) return (
     <div className="ozet">
       <h1>Bildiriminiz Alındı</h1>
@@ -330,7 +330,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       <FotografListesi id="h-f" etiket="Fotoğraflar (İsteğe Bağlı)" azami={5} kamera dosyalar={fotolar} dosyalarDegis={setFotolar} />{/* FOT-1 */}
       <label htmlFor="h-s">Sigorta Durumu</label><select id="h-s" value={sigorta} onChange={(e) => setSigorta(e.target.value)}>{["Türkiye'de Sigortalı", 'Yurt Dışında Sigortalı', 'Sigortasız', 'Bilinmiyor'].map((x) => <option key={x}>{x}</option>)}</select>
       {sigorta === "Türkiye'de Sigortalı" && <><label htmlFor="h-sg">Sigorta Şirketi</label><input id="h-sg" value={sg} onChange={(e) => setSg(e.target.value)} /><label htmlFor="h-hn">Hasar Dosya Numarası</label><input id="h-hn" value={hn} onChange={(e) => setHn(e.target.value)} /></>}
-      <fieldset className="form-kutu"><legend className="fk-baslik">Mülkiyet ve Takyidat Beyanı</legend>{/* SDL-K7 (CEO 31.12.2026) */}
+      <fieldset className="form-kutu"><legend className="fk-baslik">Mülkiyet ve Yat Üzerindeki Kısıtlamalar</legend>{/* SDL-K7 (CEO 31.12.2026) */}
         <Aciklama>Yatın mülkiyetini ve üzerindeki kısıtları seçiniz. Bildir ve Onayla ile beyanınız YATONET 360 beyanı olarak kaydedilir; ayrıca onay istenmez.</Aciklama>
         <MulkiyetAlanlari onek="h-mb" b={bey} degis={setBey} /></fieldset>
       <EksikSatiri eksik={formEksik} eylem="Bildirim gönderilemez" />
