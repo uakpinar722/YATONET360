@@ -85,12 +85,13 @@ export function secimGirdisi(s: Secim): MarkaGirdisi {
  * Elle girilen değer Operasyon Müdürü onayıyla seçim listesine "Doğrulandı" olarak girer.
  * MRK-2: Marka, Model (ve verilirse Yat Tipi) aynı ızgarada eşit sütunlar; elle giriş kutuları kendi sütununun altında; telefonda tek sütun.
  */
-export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu, markaMetni, markaMetniDegis, etiketOnek = '', modelSecildi }: {
+export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu, markaMetni, markaMetniDegis, etiketOnek = '', modelSecildi, ilkMarkaMetni }: {
   id: string; deger: MarkaGirdisi; degis: (g: MarkaGirdisi) => void; mevcut?: KayitliMarka; /** YTD-1: aynı satırın üçüncü alanı (ör. Yat Tipi); verilirse satır üç sütunlu. */ ucuncu?: ReactNode;
   /** Taslakta saklanan marka metni (yeni ihbar); verilmezse bileşen kendisi tutar. */ markaMetni?: string; markaMetniDegis?: (m: string) => void;
   /** Etiket öneki (yeni ihbar formunda "3. "). */ etiketOnek?: string; /** Seçilen katalog modeli (boy ve gövde notu için). */ modelSecildi?: (m: Model | undefined) => void;
+  /** U2-009 (K37): kayıtlı seçimin marka adı; kayıtlı marka ve model alanlarda dolu gelir. */ ilkMarkaMetni?: string;
 }) {
-  const [ilk] = useState(() => baslangic(deger, markaMetni ?? ''));
+  const [ilk] = useState(() => baslangic(deger, markaMetni ?? ilkMarkaMetni ?? ''));
   const [icMetin, setIcMetin] = useState(ilk.metin); const metin = markaMetni ?? icMetin;
   const [kip, setKip] = useState<MarkaKipi>(ilk.kip); const [dMarka, setDMarka] = useState(ilk.dMarka);
   const [model, setModel] = useState(ilk.model); const [dModel, setDModel] = useState(ilk.dModel);
