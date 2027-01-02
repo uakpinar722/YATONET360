@@ -34,7 +34,7 @@ import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, 
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
-import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { IkYonetimi, PersonelIslemlerim } from './Ik';
 import { istek, type Ben } from './api';
 import { useAyrintiGecmisi } from './ayrintiGecmisi';
@@ -648,9 +648,12 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
             {ticari && ['Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'].includes(f.durum) && <FaturaDuzelt fatura={f.kimlik} yap={yap} />}
           </div>
         ))}
-        <AlacakBolumu dosya={id} m={m} ticari={ticari} roller={roller} yap={yap} />
-        {ticari && <MahsupAvans dosya={id} isEmirleri={m.isEmirleri} yap={yap} />}
-        {(ticari || m.sigortali) && <KesifVeAyriKalem dosya={id} ticari={ticari} ds={roller.includes('Dosya Sorumlusu')} sigortali={m.sigortali} kalemler={m.ayriKalemler} yap={yap} />}
+        {/* ÖDF-Ö1 (CEO 02.01.2027, karar 127): seyrek alanlar (itiraz, üçüncü kişi, taahhüt, kurtarma sağlayıcı ödemesi, tarama, hukuk kararı, uyuşmazlık, mahsup, keşif bedeli ve ayrı kalem) kapalı "Diğer İşlemler" bölümünde; olağan fatura, tahsilat ve hakediş alanları üstte. İçeride kayıt ya da uyarı varsa bölüm açık gelir. Kontrol kaldırılmadı. */}
+        <DigerIslemler veri={m.itirazlar.length > 0 || (m.duzeltmeler ?? []).length > 0 || m.gecikme.length > 0 || Boolean(m.kredi?.uyari || m.kredi?.asim) || m.ayriKalemler.length > 0}>
+          <AlacakBolumu dosya={id} m={m} ticari={ticari} roller={roller} yap={yap} />
+          {ticari && <MahsupAvans dosya={id} isEmirleri={m.isEmirleri} yap={yap} />}
+          {(ticari || m.sigortali) && <KesifVeAyriKalem dosya={id} ticari={ticari} ds={roller.includes('Dosya Sorumlusu')} sigortali={m.sigortali} kalemler={m.ayriKalemler} yap={yap} />}
+        </DigerIslemler>
         {m.hakedisler.length > 0 && <div className="tablo"><STablo className="kartli dengeli"><thead><tr><th>Hakediş No</th><th className="tutar">Brüt</th><th className="tutar">Kesinti</th><th className="tutar">Net</th><th className="sut-dar">Statü</th><th className="sut-dar" /></tr></thead>
         <tbody>{m.hakedisler.map((h) => <tr key={h.kimlik}><td data-ad="Hakediş No"><b>{h.hakedis_no}</b> <PdfBag kod="FR-TIC-003" id={h.kimlik} />{h.limit && <div className="not">{h.limit.nihai ? `Nihai hakediş · Kalan ${eur(h.limit.kalan)}` : `Ara hakediş · Doğrulanmış ilerleme %${String(h.limit.ilerleme).replace('.', ',')} · Yarı tavan ${eur(h.limit.yarim)} (ara ödemeler ve avans dahil ${eur(h.limit.araToplam)}) · Kalan ${eur(h.limit.kalan)}`}</div>}</td><td data-ad="Brüt" className="tutar">{eur(h.bu_donem_brut)}</td><td data-ad="Kesinti" className="tutar">{eur(h.kesinti)}</td><td data-ad="Net" className="tutar">{eur(h.net)}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${h.statu === 'Doğrulama Bekliyor' ? 'sari' : durumRenk(h.statu)}`}>{h.statu}</em></td><td className="sut-dar"><div className="dugmeler">{h.statu === 'Doğrulama Bekliyor' && m.hakedisDogrular && <><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/dogrula`, {}))}>Doğrula</button><HakedisIade kimlik={h.kimlik} yap={yap} /></>}{h.statu === 'Doğrulandı' && ticari && <button className="btn2 kucuk birincil cerceve" onClick={() => void yap(() => istek(`/hakedis/${h.kimlik}/odeme-talimati`, {}), 'Talimat onaya gönderildi.')}>Ödeme Talimatı</button>}{ticari && h.firma_fatura_no && h.talimatsiz && <button className="btn2 kucuk ertele cerceve" onClick={() => { const gr = window.prompt('İade gerekçesi'); if (gr?.trim()) void yap(() => istek(`/hakedis/${h.kimlik}/fatura-iade`, { gerekce: gr }), 'Fatura iade edildi.'); }}>Faturayı İade Et</button>}</div></td></tr>)}</tbody></STablo></div>}
         {asama === 'Teslim' && rollerim.includes('Dosya Sorumlusu') && <><Aciklama>Teslim süresi değerlendirmesi, alıcı doğrulaması (yat sahibinin portal hesabı) ve Teslime Hazır bildirimi Teslimi Başlat ile kendiliğinden yapılır.</Aciklama>{/* H15 (Bölüm 4.2) */}
@@ -1370,6 +1373,7 @@ function KurtarmaMali({ dosya, ticari, yap }: { dosya: string; ticari: boolean; 
   const yukle = () => Promise.all([istek<V>(`/dosya/${dosya}/kurtarma-mali`).then(setV), istek<typeof ops>(`/dosya/${dosya}/kurtarma`).then(setOps)]).catch(() => {});
   useEffect(() => { void yukle(); }, [dosya]);
   const y2 = (g: () => Promise<unknown>, m: string) => yap(() => g().then(yukle), m);
+  useDigerIslemVerisi(Boolean(v && ops.length)); // ÖDF-Ö1
   if (!v || !ops.length) return null;
   return <>
     <Bolum b="Kurtarma Sağlayıcı Ödemesi" />
@@ -1392,6 +1396,7 @@ function OdemeTaahhutleri({ dosya, ticari, faturalar, yap }: { dosya: string; ti
   const yukle = () => istek<Y>(`/dosya/${dosya}/odeme-yukumlulugu`).then(setV).catch(() => {});
   useEffect(() => { void yukle(); }, [dosya]);
   const sayi = (x: string) => sayiOku(x); const y2 = (g: () => Promise<unknown>, m: string) => yap(() => g().then(yukle), m);
+  useDigerIslemVerisi(Boolean(v?.taahhutler.length)); // ÖDF-Ö1
   if (!v || (!ticari && !v.taahhutler.length)) return null;
   return <>
     <Bolum b="Ödeme Taahhütleri" />
@@ -1413,6 +1418,21 @@ function OdemeTaahhutleri({ dosya, ticari, faturalar, yap }: { dosya: string; ti
     </>}
   </>;
 }
+
+/**
+ * ÖDF-Ö1 (CEO 02.01.2027, karar 127): Ödeme ve Fatura bölümünün seyrek alanları tek kapalı "Diğer İşlemler" bölümünde toplanır. Bölüm, içinde kayıt ya da uyarı
+ * (itiraz, düzeltme, gecikme, kredi uyarısı, ayrı kalem; kendi verisini yükleyen ödeme taahhüdü ve kurtarma sağlayıcı ödemesi) varsa açık gelir; kullanıcı kapatırsa kapalı kalır.
+ */
+const DigerIslemVerisi = createContext<(() => void) | null>(null);
+function DigerIslemler({ veri, children }: { veri: boolean; children: ReactNode }) {
+  const [acik, setAcik] = useState(veri); const oto = useRef(veri);
+  const ac = useRef(() => { if (!oto.current) { oto.current = true; setAcik(true); } }).current;
+  useEffect(() => { if (veri) ac(); }, [veri, ac]);
+  return <details className="katla diger-islemler" open={acik} onToggle={(e) => setAcik(e.currentTarget.open)}><summary>Diğer İşlemler</summary><Talimat b="Diğer İşlemler (Ödeme ve Fatura)" />
+    <DigerIslemVerisi.Provider value={ac}>{children}</DigerIslemVerisi.Provider></details>;
+}
+/** ÖDF-Ö1: kendi verisini yükleyen alt bölüm kaydı varsa Diğer İşlemler bölümünü açar. */
+const useDigerIslemVerisi = (var_: boolean) => { const ac = useContext(DigerIslemVerisi); useEffect(() => { if (var_) ac?.(); }, [var_, ac]); };
 
 function AlacakBolumu({ dosya, m, ticari, roller, yap }: { dosya: string; m: Mali; ticari: boolean; roller: string[]; yap: (f: () => Promise<unknown>, x?: string) => Promise<void> }) {
   const [it, setIt] = useState({ fatura: '', kalem: '', tutar: '', gerekce: '' }); const [g, setG] = useState(''); const [u, setU] = useState({ ad: '', tutar: '', gerekce: '' }); const [h, setH] = useState({ tur: 'Dava', oneri: '' }); const [uy, setUy] = useState({ merci: '', esasNo: '', savunmaSon: '' }); const [tr, setTr] = useState({ tarafNo: '' });
