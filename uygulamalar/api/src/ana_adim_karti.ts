@@ -34,8 +34,13 @@ export async function anaAdimKartlari(c: Db, dosya: string | null | undefined): 
   // Ana adım 5: Fatura ve Tahsilat
   for (const f of (await c.query(`SELECT kimlik, proforma_no, durum FROM musteri_faturasi WHERE dosya_ref = $1`, [dosya])).rows) {
     const gerek = ['Muhasebeye İletildi', 'Faturalandı', 'Kısmi Tahsil'].includes(f.durum);
+    // UYM-1 (CEO 02.01.2027, karar 118): fatura düzenleme süresi (MUM-009) ayrı Uyum Görevi kartı açmaz; bu kartın özetinde ve süresinde izlenir.
+    const uy = (await c.query(`SELECT son_tarih::text son FROM uyum_gorevi WHERE nesne_turu = 'Dosya' AND nesne = $1 AND mum_no = 'MUM-009' AND durum = 'Açık' ORDER BY son_tarih LIMIT 1`, [dosya])).rows[0]?.son as string | undefined;
+    const uyOzet = uy ? ` Yasal fatura düzenleme süresi (VUK md. 231/5): son gün ${uy.split('-').reverse().join('.')}; fatura PDF'i e-Fatura/e-Arşiv kanıtı olarak kaydedilir.` : '';
+    const uySon = uy ? new Date(`${uy}T23:59:00+03:00`) : undefined;
+    if (gerek && uy && f.durum === 'Muhasebeye İletildi' && await acik('Fatura ve Tahsilat', f.kimlik)) await c.query(`UPDATE is_karti SET son_zaman = $2, ozet = left(regexp_replace(ozet, ' Yasal fatura düzenleme süresi.*$', '') || $3, 1000) WHERE tur = 'Fatura ve Tahsilat' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [f.kimlik, uySon, uyOzet]);
     if (gerek && !(await acik('Fatura ve Tahsilat', f.kimlik))) {
-      await kartAc(c, { tur: 'Fatura ve Tahsilat', kategori: 'islem', baslik: `${d.dosya_no} · Fatura ve Tahsilat (${f.proforma_no})`, ozet: 'Proforma muhasebeciye iletildi. Muhasebecinin kestiği faturanın bilgisini ve gelen tahsilatı Ödeme ve Fatura bölümünde kaydediniz.', oncelik, nesneTuru: 'Fatura', nesneKimligi: f.kimlik, ...(d.ticari_sorumlu_ref ? { sahipKullanici: d.ticari_sorumlu_ref } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı') }) });
+      await kartAc(c, { tur: 'Fatura ve Tahsilat', kategori: 'islem', baslik: `${d.dosya_no} · Fatura ve Tahsilat (${f.proforma_no})`, ozet: `Proforma muhasebeciye iletildi. Muhasebecinin kestiği faturanın bilgisini ve gelen tahsilatı Ödeme ve Fatura bölümünde kaydediniz.${f.durum === 'Muhasebeye İletildi' ? uyOzet : ''}`, ...(uySon && f.durum === 'Muhasebeye İletildi' ? { sonZaman: uySon } : {}), oncelik, nesneTuru: 'Fatura', nesneKimligi: f.kimlik, ...(d.ticari_sorumlu_ref ? { sahipKullanici: d.ticari_sorumlu_ref } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı') }) });
     }
     if (!gerek) await kartlariKapat(c, { tur: 'Fatura ve Tahsilat', nesne: f.kimlik, durum: ['Bekliyor'] });
   }

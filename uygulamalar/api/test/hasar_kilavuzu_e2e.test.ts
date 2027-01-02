@@ -394,6 +394,10 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     beklenen(17, !(await kartAl('Proforma', S.proforma)), 'aynı tutardaki proforma onaya gitti');
     beklenen(17, Boolean((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE '%Muhasebeciye Gönderildi'`, [K[S.ticari!]])).rowCount), 'Muhasebe ve Finans Uzmanına proforma bilgisi düşmedi');
     await kartDusmeli(18, 'Fatura ve Tahsilat', S.proforma, [S.ticari!], 'K32 (U1-077): Fatura ve Tahsilat');
+    // UYM-1 (CEO 02.01.2027, karar 118): teslimdeki fatura süresi kontrolü (MUM-009) ayrı Uyum Görevi kartı açmaz; Fatura ve Tahsilat kartında yasal son günle izlenir.
+    beklenen(18, (await o.sup.query(`SELECT count(*)::int n FROM uyum_gorevi WHERE nesne_turu = 'Dosya' AND nesne = $1 AND mum_no = 'MUM-009' AND durum = 'Açık'`, [S.dosya])).rows[0].n === 1, 'UYM-1: MUM-009 uyum görevi kaydı açılmadı');
+    beklenen(18, !(await o.sup.query(`SELECT 1 FROM is_karti k JOIN uyum_gorevi u ON u.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Uyum Görevi' AND u.nesne = $1 AND u.mum_no = 'MUM-009'`, [S.dosya])).rowCount, 'UYM-1: ayrı Uyum Görevi · Fatura kartı açıldı');
+    beklenen(18, String((await o.sup.query(`SELECT ozet FROM is_karti WHERE tur = 'Fatura ve Tahsilat' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.proforma])).rows[0]?.ozet ?? '').includes('Yasal fatura düzenleme süresi'), 'UYM-1: Fatura ve Tahsilat kartı yasal süreyi yazmıyor');
     await lgmAcik(16, 'Yat sahibi teslimi onayladı; dosya Teknik Kapalı, proforma muhasebecide', ['Fatura ve Tahsilat']);
     await onizlemeTemiz('D');
   });
@@ -409,6 +413,7 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
       return ok(await o.ist('POST', '/api/tahsilat', m, { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan }), 'H18 tahsilat');
     });
     beklenen(18, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);
+    beklenen(18, (await o.sup.query(`SELECT durum FROM uyum_gorevi WHERE nesne_turu = 'Dosya' AND nesne = $1 AND mum_no = 'MUM-009'`, [S.dosya])).rows[0]?.durum === 'Kapalı', 'UYM-1: süresinde kaydedilen fatura MUM-009 görevini kapatmadı');
     await lgmAcik(18, 'Fatura ve tahsilat kaydedildi (firmanın sırası)', []);
     // H19. Firma faturasını bildirimdeki tarihle girer; ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanır, eşik altında TİD onayı yoktur (SDL-K16).
     const ff = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), 'H19 firma faturası');
