@@ -1026,7 +1026,7 @@ interface Saha {
   bolgeler?: unknown[];
   olcumler: { olcum_no: string; olcum_noktasi: string; olculen_buyukluk: string; ozet_deger: string; birim: string; gecerlilik: string; sinir_disi: boolean }[];
   kontrolListeleri: { kimlik: string; kayit_no: string; kontrol_listesi: string; statu: string }[];
-  fotoEksik: string[];
+  fotoEksik: string[]; /** U4 (Y-07) */ firmaKesfi?: boolean;
   /** FOT-2: kalem başına en çok fotoğraf (sistem parametresi foto_kalem_siniri) */ fotoKalemSiniri?: number;
   garantiKayitlari: { kimlik: string; kayit_no: string; kayit_turu: string[]; statu: string; oncelik: string; yanit_son: string | null; karar: string | null; sikayet_sonucu: string | null }[];
 }
@@ -1128,7 +1128,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <fieldset><legend>Keşifte İzinli İşlemler</legend>{izinliSecenek.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={izinli.includes(x)} onChange={(e) => setIzinli(e.target.checked ? [...izinli, x] : izinli.filter((z) => z !== x))} /><span>{x}</span></label>)}</fieldset>
           <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/kesif`, { amac, baslangic: isoZaman(kBas), bitis: isoZaman(kBit), izinli }).then((r) => { taslakTemizle(`saha:${id}`); return r; }))}>Keşif Görevi Aç</button>
         </>}
-        {acikKesif?.tamamlar && d.asama === 'Keşif' && v.fotoEksik.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eksik Fotoğraf: {v.fotoEksik.join(', ')}</>} />}{/* Y-07 (K38): yalnız keşfi tamamlayacak kişiye ve Keşif aşamasında; keşfi firma yaptığında ya da sonraki aşamalarda dosyayı her açışta uyarı çıkmaz */}
+        {acikKesif?.tamamlar && d.asama === 'Keşif' && !v.firmaKesfi && v.fotoEksik.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eksik Fotoğraf: {v.fotoEksik.join(', ')}</>} />}{/* Y-07 (K38): yalnız keşfi tamamlayacak kişiye ve Keşif aşamasında; keşfi firma yaptığında ya da sonraki aşamalarda dosyayı her açışta uyarı çıkmaz */}
         {acikKesif?.tamamlar && <>
           <div className="yan"><label htmlFor="ks-i">İncelenen Alanlar</label><input id="ks-i" value={inc} onChange={(e) => setInc(e.target.value)} />
           <label htmlFor="ks-e">Erişilemeyen Alanlar</label><input id="ks-e" value={eris} onChange={(e) => setEris(e.target.value)} /></div>

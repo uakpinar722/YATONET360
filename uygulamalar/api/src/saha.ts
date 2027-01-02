@@ -726,6 +726,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       bolgeler: await q(`SELECT DISTINCT ON (bolge_kodu) bolge_kodu, gorunus, referans_hat, boyuna_konum_m, enine_konum_cm, alan_miktar, birim, cizim_isaret, surum, incelenmedi FROM hasar_bolgesi WHERE dosya_ref = $1 ORDER BY bolge_kodu, surum DESC`),
       kontrolListeleri: await q(`SELECT kimlik, kayit_no, kontrol_listesi, statu FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),
       fotoEksik: await fotoEksikleri(b.db, id),
+      // U4 (K39, Y-07): keşfi firma yapıyorsa (açık keşif iş emri) LGM ekranında eksik fotoğraf uyarısı çıkmaz; fotoğrafları firma Teknik Raporda ekler.
+      firmaKesfi: Boolean((await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [id])).rowCount),
       kesifIsEmriGerekir: await kesifIsEmriGerekir(b.db, d), // DMO-1: yurt içinde keşif iş emri yokken plan formu yerine yönlendirme gösterilir
       garantiKayitlari: (await q(`SELECT kimlik, kayit_no, kayit_turu, statu, oncelik, yanit_son, karar, sikayet_sonucu FROM garanti_sikayet WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`)).filter((g: { kayit_turu: string[] }) => ustKademe || !g.kayit_turu.some((x) => /ayıp/i.test(x))), // YG-1078
     };
