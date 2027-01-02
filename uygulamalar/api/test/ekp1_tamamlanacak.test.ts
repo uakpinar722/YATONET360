@@ -75,7 +75,7 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
     expect(veIle(['Boy', 'Marka'])).toBe('Boy ve Marka'); expect(virgulle(['Boy', 'Marka'])).toBe('Boy, Marka');
     expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: '2027-01-05', asildi: false } })[0]!.eksik).toBe('05.01.2027 tarihine kadar tamamlanır');
     expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: null, asildi: false }, eksikYat: ['boy'] }).map((x) => [x.grup, x.neden])).toEqual([
-      ['Yat bilgisi', 'Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler; ruhsattan, ruhsat yoksa kaptana veya yat sahibine telefonla sorunuz.'], ['Acil açılış', 'paneldeki diğer eksikler girilince bu satır kalkar.']]);
+      ['Yat bilgisi', 'Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler; ruhsattan, ruhsat yoksa kaptana veya yat sahibine telefonla sorunuz.'], ['Acil açılış', 'Paneldeki diğer eksikler girilince bu satır kalkar.']]);
     expect(isEmriAdi('LGM-2027-01-0001-KN02')).toBe('Keşif İş Emri (No: 2)');
     // ÇEV-K44-Ö2 (K45): K28 biçimi "…'e kadar"; ek saatin okunuşuna göre ünlü uyumlu (dakika sıfırsa saat, değilse dakika). Önceki düzenli ifade hatası "tarihine kadar" yazdırıyordu.
     const saat = (ss: string) => kadar(`2027-01-05T${ss}:00+03:00`);

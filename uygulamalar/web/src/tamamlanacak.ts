@@ -31,7 +31,8 @@ export function tamamlanacakSatirlari(d: EksikGirdisi, dil: Dil = etkinDil()): T
   if (a) l.push({ grup: y('Acil açılış', dil), tur: a.asildi ? 'gecmis' : 'diger', bolum: 'Yat', dugme: 'Tamamla',
     // ÇEV-2 A: tarih ifadesi dile göre (tarih biçimi GG.AA.YYYY kalır).
     eksik: a.hedef ? (a.asildi ? (dil === 'en' ? `Deadline passed on ${gunAy(a.hedef)}` : `Süre ${gunAy(a.hedef)} tarihinde doldu`) : (dil === 'en' ? `To be completed by ${gunAy(a.hedef)}` : `${gunAy(a.hedef)} tarihine kadar tamamlanır`)) : (dil === 'en' ? 'Emergency opening deficiencies to be completed' : 'Acil açılış eksikleri tamamlanır'),
-    neden: a.gerekce ? `${bas(a.gerekce)}; ${y('paneldeki diğer eksikler girilince bu satır kalkar.', dil)}` : dil === 'en' ? bas(y('paneldeki diğer eksikler girilince bu satır kalkar.', dil)) : 'paneldeki diğer eksikler girilince bu satır kalkar.' });
+    // K45 yürüyüşü: gerekçe yoksa cümle büyük harfle başlar (önceden Türkçe ekranda "paneldeki …" küçük harfle başlıyordu).
+    neden: a.gerekce ? `${bas(a.gerekce)}; ${y('paneldeki diğer eksikler girilince bu satır kalkar.', dil)}` : bas(y('paneldeki diğer eksikler girilince bu satır kalkar.', dil)) });
   const yat = d.eksikYat ?? [];
   if (yat.length) {
     const bg = yat.some((x) => x === 'boy' || x === 'gövde malzemesi');
