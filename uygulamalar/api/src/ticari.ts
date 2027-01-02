@@ -1230,6 +1230,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT d.*, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
     if (d.asama !== 'Teslim') return y.code(409).send({ hata: 'Dosya Teslim aşamasında değildir.' });
+    // Şüphe 1 (KLC-1): teslimi tamamlanmış dosyada (Teknik Kapalı / Kapalı ya da teslim kaydı Teslim Edildi) teslim yeniden başlatılmaz.
+    if (['Teknik Kapalı', 'Kapalı'].includes(d.statu) || (await b.db.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum LIKE 'Teslim Edildi%'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu dosyanın teslimi tamamlanmıştır.' });
     const engel = await teslimEngeli(b.db, id) ?? await (await import('./teslim_ek.js')).teslimYetkiEngeli(b.db, id);
     if (engel) return y.code(409).send({ hata: engel });
     // YG-1434: teslim eden sıradaki ilk dolu gruptan seçilir; seçilmezse başlatan o gruptaysa kendisi, değilse grubun ilk atananı. Ekip lideri teslimini Dosya Sorumlusu başlatır.

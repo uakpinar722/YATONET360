@@ -304,6 +304,11 @@ export async function teslimOnayi(Y, T) {
   if (!(await ui.yokla(async () => (await dosyaDurumu(T, S)).statu === 'Teknik Kapalı', 20))) Y.bulgu(`teslimden sonra dosya ${(await dosyaDurumu(T, S)).statu}`, 'kendiliğinden Teknik Kapalı');
 }
 
+/** Şüphe 1 (K47): teslimi tamamlanmış (Teknik Kapalı) dosyanın Ödeme ve Fatura bölümünde "Teslimi Başlat" ve teslim alanları görünmemeli. */
+export async function teslimiBaslatYok(Y, b, dosyaNo) {
+  if (await b.getByRole('button', { name: 'Teslimi Başlat', exact: true }).count()) Y.bulgu(`Şüphe 1: teslimi tamamlanmış ${dosyaNo} dosyasının Ödeme ve Fatura bölümünde "Teslimi Başlat" görünüyor`, 'teslim tamamlanınca düğme ve teslim alanları görünmemeli');
+}
+
 const tutarYaz = (n) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** 12. Muhasebe ve Finans Uzmanı Bugün → "Fatura ve Tahsilat" kartı → Faturaya Git → fatura no, tarih, PDF, gelen tahsilat → Fatura ve Tahsilatı Kaydet. */
@@ -315,6 +320,7 @@ export async function faturaTahsilat(Y, T) {
   const kart = await ui.kartBul(p, [S.dosyaNo, 'Fatura']);
   await ui.karttanGit(p, kart, 'Faturaya Git'); Y.acikDosyaNo = S.dosyaNo;
   const b = await ui.bolum(p, 'Ödeme ve Fatura');
+  await teslimiBaslatYok(Y, b, S.dosyaNo); // Şüphe 1 (K47): teslimi tamamlanmış dosyada düğme görünmemeli
   const kaydet = b.getByRole('button', { name: 'Fatura ve Tahsilatı Kaydet', exact: true });
   await bosForm(Y, kaydet, 'Fatura ve Tahsilatı Kaydet (boş)');
   await ui.doldur(b, 'Fatura No (Muhasebeden)', `GIB${Date.now()}`.slice(0, 16));

@@ -974,7 +974,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       <BulunduguTesis id={id} />
       {d.oncelik === 'Kritik' && <AcilDegerlendirme id={id} tu={d.rollerim.some((r) => r === 'Teknik Uzman' || r === 'Sorumlu Teknik Uzman (Koordinatör)')} />}
       <KapsamToplantisi id={id} />
-      <TicariBolumu id={id} rollerim={d.rollerim} roller={roller} asama={d.asama} />
+      <TicariBolumu id={id} rollerim={d.rollerim} roller={roller} asama={d.asama} teslimBitti={['Teknik Kapalı', 'Kapalı'].includes(d.statu)} />
       <KaliteBolumu id={id} roller={roller} />
       <TesisIslemleri id={id} ds={d.ekip.some((e) => e.rol === 'Saha Koordinatörü') ? d.rollerim.includes('Saha Koordinatörü') : d.rollerim.includes('Dosya Sorumlusu')} />{/* YG-1032 */}
       <TeklifTalebiBolumu id={id} roller={roller} />

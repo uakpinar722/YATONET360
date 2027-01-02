@@ -31,6 +31,9 @@ export default {
       if (!(await ui.yokla(async () => (await teslim(T, A.kimlik))?.durum === 'Teslim Edildi - Onay Verilmedi', 10))) throw new Kaldi(`teslim kaydı ${(await teslim(T, A.kimlik))?.durum} (beklenen: Teslim Edildi - Onay Verilmedi)`);
       if ((await T.q1(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' AND durum = 'Bekliyor'`, [A.kimlik]))) Y.bulgu('onaysız teslimden sonra yat sahibinin teslim onayı açık kaldı', 'kapanmalı');
       if (!(await ui.yokla(async () => (await H.dosyaDurumu(T, S)).statu === 'Teknik Kapalı', 20))) Y.bulgu(`onaysız teslimden sonra dosya ${(await H.dosyaDurumu(T, S)).statu}`, 'kendiliğinden Teknik Kapalı');
+      // Şüphe 1 (K47): teslimi tamamlanan dosyada Dosya Sorumlusu "Teslimi Başlat" görmemeli (dosya yeniden açılır, bölüm güncel veriyle okunur).
+      await ui.anaSayfa(p); await ui.dosyaAc(p, A.dosyaNo);
+      await H.teslimiBaslatYok(Y, await ui.bolum(p, 'Ödeme ve Fatura'), A.dosyaNo);
     });
     await Y.adim('A · Yat sahibinin ekranında onaysız teslim edilen dosya için onay isteği kalmaz', async () => {
       const p = await Y.gir('ys'); await ui.anaSayfa(p);
