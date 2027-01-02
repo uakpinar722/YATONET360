@@ -68,10 +68,10 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   useAyrintiGecmisi('ysDosya', acik, (id) => { setForm(false); setOnay(null); setAcikTalep(null); setAcik(id); }, anaya);
   useAyrintiGecmisi('ysOnay', onay, (id) => { setForm(false); setAcik(null); setAcikTalep(null); setOnay(id); }, anaya);
   useAyrintiGecmisi('ysTalep', acikTalep, (id) => { setForm(false); setAcik(null); setOnay(null); setAcikTalep(id); }, anaya);
-  if (onay) return <OnayEkrani belirtec={onay} gomulu geri={anaya} />;
+  if (onay) return <OnayEkrani key={onay} /* U5-Y01 (K40): başka onaya ya da dosyaya geçince ekran kendi durumuyla açılır */ belirtec={onay} gomulu geri={anaya} />;
   if (form) return <HasarBildirimi bitti={anaya} />;
-  if (acik) return <DosyaOzeti id={acik} geri={anaya} />;
-  if (acikTalep && v) { const t = v.talepler.find((x) => x.kimlik === acikTalep); return <><DisGeri geri={anaya} baslik={t ? dosyaEt(t.dosyaNo, t.yat) : 'Bildiriminiz'} /><TalepAyrintisi id={acikTalep} acik kapat={anaya} /></>; }
+  if (acik) return <DosyaOzeti key={acik} id={acik} geri={anaya} />;
+  if (acikTalep && v) { const t = v.talepler.find((x) => x.kimlik === acikTalep); return <><DisGeri geri={anaya} baslik={t ? dosyaEt(t.dosyaNo, t.yat) : 'Bildiriminiz'} /><TalepAyrintisi key={acikTalep} id={acikTalep} acik kapat={anaya} /></>; }
   const ac = onayAc;
   const acilOnaylar = v?.onaylar.filter((o) => o.ony_kod === 'ONY-30') ?? []; const onaylar = v?.onaylar.filter((o) => o.ony_kod !== 'ONY-30') ?? [];
   const dosyalar = v?.dosyalar ?? []; const acikDosyalar = dosyalar.filter((k) => k.renk !== 'gri'); const tamamlanan = dosyalar.filter((k) => k.renk === 'gri');

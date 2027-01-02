@@ -186,8 +186,8 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
   }, []);
   const statuSira = (s: string) => String(Object.keys(STATU_RENK).indexOf(s) + 1 || 9);
   const { parca: dosyaSayfasi, gezgin: dosyaGezgini } = useSayfa(veriSirala(dosyalar, dSira, (d, i) => [d.dosya_no, d.yat_adi, d.oncelik, `${statuSira(d.statu)} ${d.asama ?? ''}`, d.dosya_sorumlusu ?? ''][i] ?? '')); // YG-1367
-  if (dosyaId) return <DosyaEkrani id={dosyaId} roller={ben.roller.map((r) => r.rol_adi)} geri={() => { setDosyaId(null); yukle(); }} />;
-  if (ihbarId) return <IhbarEkrani id={ihbarId} geri={(d) => { setIhbarId(null); yukle(); if (d) setDosyaId(d); }} />;
+  if (dosyaId) return <DosyaEkrani key={dosyaId} /* U5-Y01 (K40): başka dosyaya geçince ekran kendi durumuyla açılır */ id={dosyaId} roller={ben.roller.map((r) => r.rol_adi)} geri={() => { setDosyaId(null); yukle(); }} />;
+  if (ihbarId) return <IhbarEkrani key={ihbarId} id={ihbarId} geri={(d) => { setIhbarId(null); yukle(); if (d) setDosyaId(d); }} />;
   if (form) return <IhbarFormu bitti={(id) => { setForm(false); yukle(); if (id) setIhbarId(id); }} />;
   const araN = ara.trim().toLocaleLowerCase('tr-TR'); const ihbarGorunen = araN ? ihbarlar.filter((t) => `${t.talep_no ?? ''} ${t.yat_adi ?? ''}`.toLocaleLowerCase('tr-TR').includes(araN)) : ihbarlar; // K35 (U1-086)
   return (

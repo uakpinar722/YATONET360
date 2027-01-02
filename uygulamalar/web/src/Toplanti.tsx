@@ -38,7 +38,7 @@ export function Toplantilar() {
   useEffect(() => { void yukle(); void istek<{ turler: Tur[]; kisiler: Kisi[] }>('/toplanti/secenek').then(setSec).catch((e) => setHata(e.message)); }, []);
   const kapat = () => { setAcik(null); void yukle(); };
   useGeriYakala(Boolean(acik), kapat);
-  if (acik) return <ToplantiAyrinti id={acik} kisiler={sec?.kisiler ?? []} geri={kapat} />;
+  if (acik) return <ToplantiAyrinti key={acik} /* U5-Y01 (K40) */ id={acik} kisiler={sec?.kisiler ?? []} geri={kapat} />;
   return (
     <>
       <h1>Toplantılar</h1>

@@ -262,7 +262,9 @@ function useYap(yenile: () => unknown) {
   const [yer, setYer] = useState(''); // U1-079: ileti, işlemi başlatan alanın yanında (yer anahtarı) ya da bölüm başında (boş) gösterilir
   const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string), burada?: string) => { setHata(''); setNot(''); setUy(''); setYer(burada ?? ''); try { const r = await f(); if (r?.uyari) setUy(r.uyari); else if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
   const Mesaj = ({ burada = '' }: { burada?: string } = {}) => (yer === burada ? <SonucSatiri hata={hata} m={not} uyari={uy} /> : null); // DRM-1: hata kırmızı engel, sonuç yeşil tamam, uyarı sarı dikkat
-  return { yap, Mesaj };
+  /** U5-Y01 (K40): başka kayda geçilince önceki kaydın iletisi yeni ekranda kalmaz. */
+  const temizle = () => { setHata(''); setNot(''); setUy(''); setYer(''); };
+  return { yap, Mesaj, temizle };
 }
 
 const NITELIK = ['Onarım', 'Yenileme (Değişim)', 'Bakım', 'Keşif ve Test', 'Geçici / Acil Önlem', 'Yat Sahibi Talebi'];
@@ -880,16 +882,27 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const [rehber, setRehber] = useState<{ baslik: string; metin: string; dugme: string } | null>(null); const [rehberAcik, setRehberAcik] = useState(false); // ONY-22
   const [kurtarmaVar, setKurtarmaVar] = useState(false); const [toplantiVar, setToplantiVar] = useState(false); // K27: Diğer bölümünde boş kutu gösterilmez
   useEffect(() => { void istek<unknown[]>('/firma-portal/kurtarma').then((x) => setKurtarmaVar(x.length > 0)).catch(() => {}); void istek<unknown[]>('/portal/toplantilarim').then((x) => setToplantiVar(x.length > 0)).catch(() => {}); }, []);
-  const yukle = async () => { const r = await istek<{ isEmirleri: IsEmri[]; rehber?: { baslik: string; metin: string; dugme: string } | null }>('/firma-portal/ana'); setL(r.isEmirleri); setRehber(r.rehber ?? null); setBek(await istek<typeof bek>('/firma-portal/bekleyenler').catch(() => [])); setAc(await istek<AcilCagri[]>('/firma-portal/acil-cagrilar')); if (acik) setAcik(await istek<FirmaAyrinti>(`/firma-portal/is-emri/${acik.kimlik}`)); };
-  const { yap, Mesaj } = useYap(yukle);
+  // U5-Y02 (K40): açık iş emri ref'te de tutulur. yukle() eski kapanıştaki iş emrini okuyup "← Ana Sayfa"dan sonra iş emrini yeniden açıyordu;
+  // U5-Y01: geç dönen yanıt da başka iş emrine geçilmişse yeni iş emrinin üstüne yazılmaz.
+  const acikRef = useRef<string | null>(null); acikRef.current = acik?.kimlik ?? null;
+  const acikAta = (x: FirmaAyrinti | null) => { acikRef.current = x?.kimlik ?? null; setAcik(x); };
+  const yukle = async () => { const r = await istek<{ isEmirleri: IsEmri[]; rehber?: { baslik: string; metin: string; dugme: string } | null }>('/firma-portal/ana'); setL(r.isEmirleri); setRehber(r.rehber ?? null); setBek(await istek<typeof bek>('/firma-portal/bekleyenler').catch(() => [])); setAc(await istek<AcilCagri[]>('/firma-portal/acil-cagrilar')); const id = acikRef.current; if (id) { const x = await istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`); if (acikRef.current === id) setAcik(x); } };
+  const { yap, Mesaj, temizle } = useYap(yukle);
+  // U5-Y01 (K40): iş emri değişince (başka iş emri açılınca ya da listeye dönülünce) iş emrine özgü ekran durumu sıfırlanır:
+  // ön koşul seçimi, onay kodu, keşif adımı, kanıt ve fotoğraf seçimi, teyit ve durdurma kutuları, başarı/hata iletisi. Taslaklı alanlar (useTaslakDurum) zaten iş emrine göre yüklenir.
+  const [durumIe, setDurumIe] = useState<string | null>(null);
+  if ((acik?.kimlik ?? null) !== durumIe) {
+    setDurumIe(acik?.kimlik ?? null);
+    setKpAdim('rapor'); setKod(''); setBelge(''); setHBelge(''); setFoto(''); setKesifZ(''); setDurdurAc(false); setTamamTeyit(false); setSokum(false); setSokumNot(''); setOnKosulSecim(''); setSaglanmayan([]); temizle();
+  }
   useEffect(() => { void yukle().catch(() => setL([])); }, []);
-  useAyrintiGecmisi('isEmri', acik?.kimlik ?? null, (id) => isEmriAc(id), () => setAcik(null)); // TST2-08, TST2-09; T3-001: kanca erken dönüşten önce (kanca sırası)
-  useDisHedef('isEmri', (id) => void istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`).then((x) => { setAcik(x); window.scrollTo({ top: 0 }); }).catch(() => { /* iş emri erişilemezse ana ekran kalır */ })); // K34 (U1-056): bildirim kartı iş emrini doğrudan açar
+  useAyrintiGecmisi('isEmri', acik?.kimlik ?? null, (id) => isEmriAc(id), () => acikAta(null)); // TST2-08, TST2-09; T3-001: kanca erken dönüşten önce (kanca sırası)
+  useDisHedef('isEmri', (id) => void istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`).then((x) => { acikAta(x); window.scrollTo({ top: 0 }); }).catch(() => { /* iş emri erişilemezse ana ekran kalır */ })); // K34 (U1-056): bildirim kartı iş emrini doğrudan açar
   if (!l) return null;
   // YG-1574: Ek İş ve Garanti iş emirleri ana iş emrinin hemen altında; acil (Kritik) iş emri kırmızı satır.
   const sirala = (x: IsEmri[]) => x.slice().sort((x, y) => (x.anaIsEmriNo ?? x.isEmriNo).localeCompare(y.anaIsEmriNo ?? y.isEmriNo, 'tr') || Number(Boolean(x.anaIsEmriNo)) - Number(Boolean(y.anaIsEmriNo)) || x.isEmriNo.localeCompare(y.isEmriNo, 'tr'));
   const kapali = (e: IsEmri) => KAPALI_IE.includes(e.statu) && !e.hakedisBekliyor; /* T3-130: nihai hakedişi bekleyen tamamlanan iş emri açık listede kalır */ const acikIe = sirala(l.filter((e) => !kapali(e))); const kapaliIe = sirala(l.filter(kapali));
-  const isEmriAc = (id: string) => void istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`).then(setAcik).catch((e) => yap(() => Promise.reject(e)));
+  const isEmriAc = (id: string) => void istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`).then(acikAta).catch((e) => yap(() => Promise.reject(e)));
   const tablo = (x: IsEmri[]) => <div className="tablo"><STablo className="kartli"><thead><tr><th>İş Emri</th><th>Yat</th><th>Durum</th><th /></tr></thead><tbody>{x.map((e) => <tr key={e.kimlik} className={e.oncelik === 'Kritik' ? 'hata' : undefined}><td data-ad="İş Emri">{e.anaIsEmriNo ? `↳ ${isEmriAdi(e.isEmriNo)} (Ana: ${isEmriAdi(e.anaIsEmriNo)})` : isEmriAdi(e.isEmriNo) /* İŞE-1: yat ayrı sütunda */}</td><td data-ad="Yat">{e.yat}</td><td data-ad="Durum">{e.statu}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => isEmriAc(e.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>;
   if (acik) {
     // EKS-7 (CEO 19.12.2026): iş emri ayrıntısı tek sayfada ~17 kutu yerine adım adım: Yanıt → İlerleme ve Fotoğraf → Rapor → Hakediş.
@@ -1005,9 +1018,9 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       ...(t !== 'KN' ? [{ ad: 'Hakediş', durum: ((s === 'Tamamlandı' && !raporVar) || faturaSirada ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'İş emri kapandı', gelecek: 'İş tamamlanınca hakedişinizi bu adımda gönderirsiniz.', icerik: hakedis.length ? hakedis : null }] : []),
     ];
     return (
-      <>
+      <Fragment key={acik.kimlik}>{/* U5-Y01 (K40): iş emri değişince alt bileşenler (keşif paketi, rapor, fiyat, hakediş, fatura) kendi durumuyla yeniden kurulur */}
         {/* CEO 30.12.2026: İş Emirleri sayfasında üstteki Geri bu ayrıntıyı kapatır; yinelenen düğme yalnız Ana Sayfada (Geri yokken) kalır */}
-        {/* K27: ana ekrana dönüş ve başlık aynı satırda; başlık dosya no (yat adı) ve iş emri no */}<div className="geri-baslik">{bolum === 'ana' && <button className="btn2 kucuk gezinme" onClick={() => { setAcik(null); void yukle(); window.scrollTo({ top: 0 }); }}>← Ana Sayfa</button>}<h1>{dosyaEt(acik.dosyaNo, acik.yat)} · {isEmriAdi(acik.isEmriNo) /* İŞE-1 */}</h1></div><Mesaj />
+        {/* K27: ana ekrana dönüş ve başlık aynı satırda; başlık dosya no (yat adı) ve iş emri no */}<div className="geri-baslik">{bolum === 'ana' && <button className="btn2 kucuk gezinme" onClick={() => { acikAta(null); void yukle(); window.scrollTo({ top: 0 }); }}>← Ana Sayfa</button>}<h1>{dosyaEt(acik.dosyaNo, acik.yat)} · {isEmriAdi(acik.isEmriNo) /* İŞE-1 */}</h1></div><Mesaj />
         {acik.anaIsEmriNo && <Aciklama>{`Bağlı Olduğu İş Emri: ${ay(acik.anaIsEmriNo)}`}</Aciklama>}
         {/* OND-03: firma iş emrinden dosyanın yazışmasına tek bağlantı (soru, gecikme açıklaması, durdurulan iş) */}<div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, acik.dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Yazışması (LGM'ye Yaz)</button></div>
         <div className="ozet">{/* S1-054 (K27): alan ve değer satırları; bedel girilmemişse (0) yazılmaz (S2-046) */}<AD et="Yat">{acik.yat}{acik.yatTuru ? ` · ${acik.yatTuru}` : ''}</AD><AD et="Yer">{acik.yer}</AD><AD et="Durum">{/* U2-018 (K37, U1-053): keşif iş emrinde başlıkta da "Keşif Sürüyor" yazılır (liste satırıyla aynı) */}<em className={`rozet ${durumRenk(acik.statu)}`}>{acik.tur === 'KN' && ['Başlangıç Kontrolünde', 'Aktif'].includes(acik.statu) ? 'Keşif Sürüyor' : acik.statu}</em></AD>{Number(acik.bedel ?? 0) > 0 && <AD et="Bedel">{eur(acik.bedel)}</AD>}{(acik.kapsam ?? '').trim().length > 2 && <AD et="Kapsam">{acik.kapsam}</AD>}{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son Tarihi">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
@@ -1020,7 +1033,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
           {acik.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ana Branş</th><th>Alt Branş</th><th>Tali Branş</th><th>İşlem Kalemi</th><th className="sayi">Gerçekleşen / Miktar</th><th className="sut-dar">Birim</th>{fiyatli && [<th key="bf" className="tutar">Birim Fiyatınız</th>, <th key="tt" className="tutar">Tutar</th>]}<th className="tutar">Teknik Pay</th><th>Teslim Ölçütü</th></tr></thead><tbody>{bransSirali(acik.kalemler).map(({ k, g }) => <tr key={k.aciklama}><td data-ad="Ana Branş">{g[0]}</td><td data-ad="Alt Branş">{g[1]}</td><td data-ad="Tali Branş">{g[2]}</td><td data-ad="İşlem Kalemi"><b>{k.aciklama}</b></td><td data-ad="Gerçekleşen / Miktar" className="sayi">{miktarYaz(k.gerceklesen_miktar)} / {miktarYaz(k.miktar)}{k.olculemez ? ' (tahmini)' : ''}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td>{fiyatli && [<td key="bf" data-ad="Birim Fiyatınız" className="tutar">{k.birim_fiyat != null ? eur(k.birim_fiyat) : '—'}</td>, <td key="tt" data-ad="Tutar" className="tutar">{k.tutar != null ? eur(k.tutar) : '—'}</td>]}<td data-ad="Teknik Pay" className="tutar">{Number(k.teknik_pay) > 0 ? `${k.teknik_pay} ${k.birim}` : '—'}</td><td data-ad="Teslim Ölçütü">{k.kabul_olcutu || '—'}</td></tr>)}</tbody>{fiyatli && <tfoot><tr><td colSpan={7}><b>Toplam</b></td><td data-ad="Toplam" className="tutar"><b>{eur(acik.kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0))}</b></td><td colSpan={2} /></tr></tfoot>}</STablo></div>}
         </details>}
         <AdimAdim key={`${acik.kimlik}-${s}`} adimlar={adimlar} />
-      </>
+      </Fragment>
     );
   }
   // K27 (CEO 01.01.2027): çözüm ortağı ana ekranı dört bölüm; Sıradaki İşiniz (acil çağrı, bekleyen işlem, yanıt bekleyen iş emri, portal rehberi),
@@ -1139,7 +1152,7 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   if (!v) return null;
   const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
   // K28 (CEO 01.01.2027): teklif kararı ekranının üstündeki durum sayıları kaldırıldı; ekran yalnız karar verilecek teklifi gösterir. Bekleyen başka teklif varsa tek satırla belirtilir.
-  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); if (!sirket && m) eksperSonucBirak(m); void yukle(); }} ust={v.bekleyen.length > 1 ? <Aciklama>{`${sirket ? 'Kararınızı' : 'İncelemenizi'} bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.`}</Aciklama> : undefined} />;
+  if (tk) return <SigortaTeklifKarari key={tk} /* U5-Y01 (K40) */ kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); if (!sirket && m) eksperSonucBirak(m); void yukle(); }} ust={v.bekleyen.length > 1 ? <Aciklama>{`${sirket ? 'Kararınızı' : 'İncelemenizi'} bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.`}</Aciklama> : undefined} />;
   // F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendi sade tek ekranı (Eksper.tsx EksperAna); sigorta şirketi kullanıcısının ekranı aşağıda değişmeden kalır.
   if (!sirket) return <EksperAna adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />; // F5-D2; karar sonucu eksperSonucBirak ile iletilir
   // K27 (CEO 01.01.2027): sigorta şirketi kullanıcısı ana ekranı dört bölüm. Sıradaki İşiniz (kararınızı bekleyen teklifler; iş yokken Yeni Hasar İhbarı),
