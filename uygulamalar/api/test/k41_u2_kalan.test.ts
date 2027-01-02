@@ -26,6 +26,7 @@ describe('U2-015 isteğe bağlı yan formlar', () => {
     const e = oku('Eksik.tsx'); expect(e).toContain("((u0 === 'ic' || yan) && !dokunuldu)");
     expect(oku('Portallar.tsx')).toContain('<EksikSatiri yan eylem="Parça girişi kaydedilemez"'); expect(oku('Portallar.tsx')).toContain('<EksikSatiri yan eylem="Ekip kartı oluşturulamaz"');
     expect(oku('Ticari.tsx')).toMatch(/<EksikSatiri yan eylem="Kaydedilemez" eksik=\{\[!not_\.trim\(\)/);
-    expect((oku('Ticari.tsx').match(/<EksikSatiri yan /g) ?? []).length).toBe(1); // Fatura Bilgisi ve İlerleme gibi ana adım formları yan değildir
+    // U2-015-Ö1 (karar 127, K42): İlerleme formu da yan formdur; Fatura Bilgisi ana adım formu olarak notu göstermeye devam eder (Y-04, FTR-Ö1).
+    expect((oku('Ticari.tsx').match(/<EksikSatiri yan /g) ?? []).length).toBe(2); expect(oku('Ticari.tsx')).toContain('<EksikSatiri yan eylem="İlerleme kaydedilemez"');
   });
 });
