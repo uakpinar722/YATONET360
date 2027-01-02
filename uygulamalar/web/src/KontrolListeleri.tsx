@@ -10,8 +10,8 @@ interface Madde { madde: string; kritik: boolean; sonuc: string | null; aciklama
 interface Kayit { kimlik: string; kayitNo: string; kod: string; ad: string | null; statu: string; eksikler: string | null; hazirlayanBenim: boolean; maddeler: Madde[]; iptalGerekcesi?: string | null; iptalEdebilir?: boolean }
 
 /** YG-685: kontrol listesi Evet / Hayır / Uygulanmaz; renkli durum tablosu PDF. */
-export function KontrolListeleri({ dosya, kayitlar, yap }: { dosya: string; kayitlar: { kimlik: string; kayit_no: string; kontrol_listesi: string; statu: string }[]; yap: (f: () => Promise<any>, tamam?: string) => Promise<void> }) {
-  const [kodlar, setKodlar] = useState<{ kod: string; ad: string | null }[]>([]); const [kod, setKod] = useState('');
+export function KontrolListeleri({ dosya, kayitlar, yap, oneri }: { dosya: string; kayitlar: { kimlik: string; kayit_no: string; kontrol_listesi: string; statu: string }[]; yap: (f: () => Promise<any>, tamam?: string) => Promise<void>; /** Y-08 (K38): önerilen liste seçim kutusunda seçili gelir */ oneri?: string | null }) {
+  const [kodlar, setKodlar] = useState<{ kod: string; ad: string | null }[]>([]); const [kod, setKod] = useState(oneri ?? '');
   const [acik, setAcik] = useState<Kayit | null>(null); const [ac, setAc] = useState<Record<string, string>>({}); const [kn, setKn] = useState<Record<string, string>>({}); const [eksik, setEksik] = useState(''); const [iptal, setIptal] = useState('');
   useEffect(() => { void istek<typeof kodlar>('/kontrol-listesi-kodlari').then(setKodlar).catch(() => setKodlar([])); }, []);
   const getir = (id: string) => void istek<Kayit>(`/kontrol-listesi/${id}`).then(setAcik).catch(() => setAcik(null));

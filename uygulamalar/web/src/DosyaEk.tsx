@@ -267,6 +267,12 @@ function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }
   const [bg, setBg] = useState(''); // YG-1867
   const [yd, setYd] = useState({ mevcut: '', yeni: '' }); // YG-1864
   const [islak, setIslak] = useState(''); // YG-1433
+  // Y-12 (K38): teslim kaydedildikten sonra (onaylı, onaysız, ıslak imzalı, kurumsal e-postalı) teslim formları kapanır; yerinde kısa teslim bilgisi görünür.
+  const [td, setTd] = useState<{ durum: string | null; teslimAlan: string | null; zaman: string | null } | null>(null);
+  const tdYukle = () => istek<NonNullable<typeof td>>(`/dosya/${id}/teslim-durumu`).then(setTd).catch(() => setTd(null));
+  useEffect(() => { void tdYukle(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yapT: Yap = async (f, m) => { await yap(f, m); void tdYukle(); };
+  const teslimEdildi = Boolean(td?.durum?.startsWith('Teslim Edildi'));
   const [on, setOn] = useState({ ony: 'ONY-03', parca: '', tutar: '', zaman: '', kayitNo: '', teklifNo: '', yapilmayanIs: '', teknikEtki: '', kullanimSiniri: '', onerilenKontrol: '' }); const [tes, setTes] = useState({ aliciTuru: 'Yetkili Temsilci', alici: '' }); const [foto, setFoto] = useState(''); const [ka, setKa] = useState({ teslimAlan: 'LGM', envanter: '', anahtarlar: '', sayaclar: '', yakit: '' }); const [kaF, setKaF] = useState(''); const [pa, setPa] = useState(''); const [paIe, setPaIe] = useState(''); const [parca, setParca] = useState<{ kimlik: string; parca_adi: string; sonuc?: string | null; secim: string | null; son_tarih: string }[]>([]); const [hs, setHs] = useState<Record<string, number> | null>(null);
   const [ps, setPs] = useState<Record<string, { foto?: string; sigorta?: string; akibet?: string }>>({});
   const yp = () => istek<typeof parca>(`/dosya/${id}/sokulen-parca`).then(setParca);
@@ -337,14 +343,16 @@ function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }
     {ticari && <><label htmlFor="tb-bg">Barınma Gideri (EUR; Teslim Süresi Dolunca Muhasebe ve Finans Uzmanı Girer)</label><input required id="tb-bg" inputMode="decimal" value={bg} onChange={(e) => setBg(e.target.value)} />
     <button className="btn2 kucuk birincil" disabled={!bg.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/barinma-gideri`, { tutar: sayi(bg) }), 'Barınma gideri kaydedildi.')}>Barınma Giderini Kaydet</button></>}
     {hs && <div>{/* T3-240: tutarlar 4.000.000,00 EUR biçiminde; KDV durumu yazılır */}Onaylı (KDV Hariç): {eurB(Number(hs.onayliKdvHaric))} · Faturalı (KDV Dahil): {eurB(Number(hs.faturali))} · Tahsil: {eurB(Number(hs.tahsil))} · Açık Alacak: {eurB(Number(hs.acikAlacak))} · Firma Hakedişi: {eurB(Number(hs.firmaHakedis))} · Ödenen: {eurB(Number(hs.firmayaOdenen))} · Firma Borcu: {eurB(Number(hs.firmaBorcu))}</div>}
+    {teslimEdildi ? <DurumSatiri tur="tamam" bas={`Teslim kaydedildi: ${td!.durum}`}>{[td!.teslimAlan && `Teslim Alan: ${td!.teslimAlan}`, td!.zaman && tarihSaat(td!.zaman)].filter(Boolean).join(' · ')}</DurumSatiri> : <>
     <div className="yan"><label htmlFor="ts-at">Teslim Alan Türü</label><select id="ts-at" value={tes.aliciTuru} onChange={(e) => setTes({ ...tes, aliciTuru: e.target.value })}>{['Yat Sahibi', 'Yetkili Temsilci', 'Marina veya Tersane'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="ts-a">Teslim Alan</label><input required id="ts-a" value={tes.alici} onChange={(e) => setTes({ ...tes, alici: e.target.value })} /></div>
     <BelgeSec ad="Teslim Fotoğrafı" bagTuru="Dosya" bagKimligi={id} deger={foto} sec={setFoto} />
-    <button className="btn2 kucuk evet" disabled={!tes.alici.trim() || !foto} onClick={() => void yap(() => istek(`/dosya/${id}/teslim-onaysiz`, { ...tes, belge: foto }), 'Teslim edildi, onay verilmedi olarak kaydedildi.')}>Onaysız Teslimi Kaydet</button>
+    <button className="btn2 kucuk evet" disabled={!tes.alici.trim() || !foto} onClick={() => void yapT(() => istek(`/dosya/${id}/teslim-onaysiz`, { ...tes, belge: foto }), 'Teslim edildi, onay verilmedi olarak kaydedildi.')}>Onaysız Teslimi Kaydet</button>
     <BelgeSec ad="Islak İmzalı Teslim Tutanağı (Taranmış)" bagTuru="Dosya" bagKimligi={id} deger={islak} sec={setIslak} />
-    <button className="btn2 kucuk birincil" disabled={!tes.alici.trim() || !islak || tes.aliciTuru === 'Marina veya Tersane'} onClick={() => void yap(() => istek(`/dosya/${id}/teslim-islak-imza`, { ...tes, belge: islak }), 'Islak imzalı tutanakla teslim kaydedildi.')}>Islak İmzalı Teslimi Kaydet</button>
+    <button className="btn2 kucuk birincil" disabled={!tes.alici.trim() || !islak || tes.aliciTuru === 'Marina veya Tersane'} onClick={() => void yapT(() => istek(`/dosya/${id}/teslim-islak-imza`, { ...tes, belge: islak }), 'Islak imzalı tutanakla teslim kaydedildi.')}>Islak İmzalı Teslimi Kaydet</button>
     <TeslimKurumsalEposta id={id} />{/* YG-443 */}
     {ds && <button className="btn2 kucuk birincil" disabled={!tes.alici.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/tam-ziya-teslim`, { teslimAlan: `${tes.aliciTuru}: ${tes.alici.trim()}` }), 'Tam ziya teslimi kaydedildi; kapanışı başlatabilirsiniz.')}>Tam Ziya Teslimini Kaydet</button>}
+    </>}
     </Blok>
     <Blok anahtar="Yat Teslim Alma ve Envanter Tutanağı (Yat Onarım Sözleşmesi Ek-2)" baslik="Yat Teslim Alma ve Envanter Tutanağı" sade>
     <div className="yan"><label htmlFor="ka-t">Teslim Alan Taraf</label><select id="ka-t" value={ka.teslimAlan} onChange={(e) => setKa({ ...ka, teslimAlan: e.target.value })}><option>LGM</option><option>Görevli Firma</option></select>

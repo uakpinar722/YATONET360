@@ -34,9 +34,12 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
   const taslak = v.kontrolListeleri.filter((x) => x.statu === 'Taslak');
   const yanitsiz = taslak.reduce((a, x) => a + x.maddeler.filter((m) => !m.sonuc).length, 0);
   const listeVar = v.kontrolListeleri.some((x) => x.statu !== 'İptal');
+  const kanitGerekir = (v.acikGereklilik?.length ?? 0) > 0;
   const hayir = taslak.some((x) => x.maddeler.some((m) => m.sonuc === 'Hayır'));
   const siradaki = v.nihaiKabul ? `Teknik kabul tamamlandı; nihai kabul kayıtlı.${v.garanti.tanimli ? ` Garanti: ${v.garanti.sureAy} ay${v.garanti.kendiliginden ? ' (önerilen değerle kendiliğinden)' : ''}.` : ''}`
-    : bekleyen.length ? (v.kabulVerir ? (!listeVar ? 'Önce kontrol listesini açıp maddeleri yanıtlayınız; sonra Teknik Kabul Ver deyiniz.' : yanitsiz ? `Kontrol listesinde ${yanitsiz} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.` : 'Kontrol listesi doldu; Teknik Kabul Ver deyiniz.') : 'Firma işi bitirdi; Teknik Uzmanın teknik kabulü bekleniyor.')
+    // Y-08 (K38): yönlendirme tek adımı söyler; "Tüm maddeler Evet" işaretliyken önerilen liste Teknik Kabul Ver ile kendiliğinden açılır ve yanıtsız maddeler Evet olur.
+    : bekleyen.length ? (v.kabulVerir ? (tumuEvet && (v.onerilenListe || listeVar) ? `${kanitGerekir && !fotolar.length ? 'Kanıt fotoğrafını seçip ' : ''}Teknik Kabul Ver deyiniz${!listeVar ? '; önerilen kontrol listesi açılır ve maddeler Evet işaretlenir' : yanitsiz ? `; yanıtsız ${yanitsiz} madde Evet işaretlenir` : ''}.`
+      : !listeVar ? 'Önce kontrol listesini açıp maddeleri yanıtlayınız; sonra Teknik Kabul Ver deyiniz.' : yanitsiz ? `Kontrol listesinde ${yanitsiz} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.` : 'Kontrol listesi doldu; Teknik Kabul Ver deyiniz.') : 'Firma işi bitirdi; Teknik Uzmanın teknik kabulü bekleniyor.')
     : v.onayBekliyor ? (v.onaylar ? 'Kontrol listesini inceleyip Onayla deyiniz; liste, garanti ve nihai kabul tek onayla kesinleşir, dosya Teslim aşamasına geçer.' : 'Teknik kabul verildi; Teknik Müdürün tek onayı bekleniyor.')
     // T3-147: iş emrinin durumuna göre sıradaki adım (Başlangıç Kontrolündeki işte teknik kabul henüz söz konusu değildir).
     : v.isEmirleri.some((e) => e.statu === 'Başlangıç Kontrolünde') ? 'İşe başlama kontrolü bekleniyor; iş başlayıp firma işi bitirince teknik kabul burada verilir.'
@@ -60,12 +63,11 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
     if (kanitlar.length) for (const [n, g] of (v.acikGereklilik ?? []).entries()) await istek(`/gereklilik/${g.kimlik}/kanit`, { belge: kanitlar[n % kanitlar.length], durum: 'Karşılandı' });
     await istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: v.garanti.tanimli ? kaynak : undefined });
   }, 'Teknik kabul verildi; iş emri kapandı.')) setFotolar([]); };
-  const kanitGerekir = (v.acikGereklilik?.length ?? 0) > 0;
   return <Blok baslik="Teknik Kabul">
     {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
     <div className="not" role="status"><b>Sıradaki Adım:</b> {siradaki}</div>
     {(v.kabulVerir && bekleyen.length > 0) || taslak.length > 0 || v.onaylar
-      ? <KontrolListeleri dosya={id} kayitlar={v.kontrolListeleri.map((x) => ({ kimlik: x.kimlik, kayit_no: x.kayitNo, kontrol_listesi: x.kod, statu: x.statu }))} yap={async (f, t) => { await yap(f, t); }} />
+      ? <KontrolListeleri dosya={id} oneri={listeVar ? null : v.onerilenListe ?? null} kayitlar={v.kontrolListeleri.map((x) => ({ kimlik: x.kimlik, kayit_no: x.kayitNo, kontrol_listesi: x.kod, statu: x.statu }))} yap={async (f, t) => { await yap(f, t); }} />
       : !listeVar && !v.nihaiKabul && <Bos m="Kontrol listesi henüz açılmadı." adim="Firma işi bitirince Teknik Uzman bu ekranda kontrol listesini açar ve doldurur." />}
     {v.kabulVerir && bekleyen.map((e) => <div key={e.kimlik} className="soru">
       <span>{e.is_emri_no} · Firma işi bitirdi</span>

@@ -1204,7 +1204,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/teslim-durumu', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    return { engel: await teslimEngeli(b.db, id) };
+    // Y-12 (K38): son teslim kaydının durumu da döner; Teslim bölümü teslim kaydedildikten sonra teslim formlarını kapatır.
+    const k = (await b.db.query(`SELECT durum, teslim_alan, teslim_zamani FROM teslim_kaydi WHERE dosya_ref = $1 AND durum <> 'İptal' ORDER BY olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
+    return { engel: await teslimEngeli(b.db, id), durum: k?.durum ?? null, teslimAlan: k?.teslim_alan ?? null, zaman: k?.teslim_zamani ?? null };
   });
   s.post('/dosya/:id/teslim-istisnasi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { gerekce } = (i.body ?? {}) as { gerekce?: string };

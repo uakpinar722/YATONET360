@@ -30,7 +30,10 @@ export async function uyumOlay(db: Db, olay: string, nesneTuru: string, nesne: s
 async function gorevAc(db: Db, g: { mum: string | null; ad: string; nesneTuru: string; nesne: string; son: Date; sorumlu: string; dogrulayan: string; kanit: string }): Promise<number> {
   const r = await db.query(`INSERT INTO uyum_gorevi (mum_no, ad, nesne_turu, nesne, son_tarih, sorumlu_rol, dogrulayan_rol, gerekli_kanit) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING kimlik`, [g.mum, g.ad, g.nesneTuru, g.nesne, G(g.son), g.sorumlu, g.dogrulayan, g.kanit]);
   if (!r.rowCount) return 0;
-  await kartAc(db, { tur: 'Uyum Görevi', kategori: 'islem', baslik: `Uyum Görevi · ${g.ad.slice(0, 80)}`, ozet: `Gerekli kanıt: ${g.kanit}`, sonZaman: gunSonu(g.son), sahipRol: await rolId(db, g.sorumlu), nesneTuru: 'Uyum Görevi', nesneKimligi: r.rows[0].kimlik });
+  // Y-13 (K38): dosyaya bağlı görevde başlıkta dosya numarası yazar (sonda; başa yazılınca hasar dosyası izin listesi kartı Bugün dışına alıyordu); sorumlu Muhasebe ve Finans Uzmanıysa kart dosyanın ticari sorumlusuna düşer (atanmamışsa rol).
+  const dz = g.nesneTuru === 'Dosya' ? (await db.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik::text = $1`, [g.nesne])).rows[0] as { dosya_no: string; ticari_sorumlu_ref: string | null } | undefined : undefined;
+  const kisi = dz?.ticari_sorumlu_ref && g.sorumlu === MFM ? dz.ticari_sorumlu_ref : null;
+  await kartAc(db, { tur: 'Uyum Görevi', kategori: 'islem', baslik: `Uyum Görevi · ${g.ad.slice(0, 80)}${dz ? ` (${dz.dosya_no})` : ''}`, ozet: `Gerekli kanıt: ${g.kanit}`, sonZaman: gunSonu(g.son), ...(kisi ? { sahipKullanici: kisi } : { sahipRol: await rolId(db, g.sorumlu) }), nesneTuru: 'Uyum Görevi', nesneKimligi: r.rows[0].kimlik });
   return 1;
 }
 

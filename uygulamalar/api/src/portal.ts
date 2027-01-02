@@ -42,7 +42,7 @@ export async function portalBelgesiAcik(db: Db, kullanici: string, grup: string,
 }
 
 /** YG-1564: yat sahibine yalnız 17 durum adı gösterilir. Renk: sarı işlem bekleniyor, kırmızı iş durdu, yeşil ilerliyor, gri kapandı. */
-export function musteriDurumu(d: { statu: string; asama: string | null; yat_sahibi_itirazi?: Date | null }, b: { beklemede: string[]; yasalBekleme?: boolean; acikIs?: boolean; ekBulgu?: boolean; isBasladi?: boolean }): { ad: string; renk: 'sarı' | 'kırmızı' | 'yeşil' | 'gri' } {
+export function musteriDurumu(d: { statu: string; asama: string | null; yat_sahibi_itirazi?: Date | null }, b: { beklemede: string[]; yasalBekleme?: boolean; acikIs?: boolean; ekBulgu?: boolean; isBasladi?: boolean; /** Y-05 (K38) */ kesifPlanlanmadi?: boolean }): { ad: string; renk: 'sarı' | 'kırmızı' | 'yeşil' | 'gri' } {
   if (d.statu === 'Kapalı') return { ad: 'Kapandı', renk: 'gri' };
   if (d.statu === 'Teknik Kapalı') return b.acikIs ? { ad: 'Açık İş Devam Ediyor', renk: 'yeşil' } : { ad: 'Teslim Edildi', renk: 'gri' };
   if (b.ekBulgu) return { ad: 'Ek Bulgu – İş Durduruldu', renk: 'kırmızı' };
@@ -51,7 +51,7 @@ export function musteriDurumu(d: { statu: string; asama: string | null; yat_sahi
   if (d.statu === 'Kontrollü Askıda' || b.beklemede.length) return { ad: 'Beklemede', renk: 'kırmızı' };
   if (b.yasalBekleme) return { ad: 'Yasal Bekleme Süresinde', renk: 'sarı' };
   switch (d.asama) {
-    case 'Keşif': return { ad: 'Keşif Planlandı', renk: 'yeşil' };
+    case 'Keşif': return b.kesifPlanlanmadi ? { ad: 'Talebiniz Alındı', renk: 'yeşil' } /* Y-05 (K38): firma keşfi henüz kabul etmediyse "Keşif Planlandı" yazılmaz */ : { ad: 'Keşif Planlandı', renk: 'yeşil' };
     case 'Teklif': return { ad: 'Teklif Hazırlanıyor', renk: 'yeşil' };
     case 'Onay': return { ad: 'Onay Bekleniyor', renk: 'sarı' };
     case 'Uygulama': return b.isBasladi ? { ad: 'Onarıma Devam Ediliyor', renk: 'yeşil' } : { ad: 'Planlama Başladı', renk: 'yeşil' };
@@ -70,9 +70,10 @@ export async function musteriGostergeleri(db: Db, dosya: string, beklemede: stri
   const r = (await db.query(`SELECT
       EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu = 'Durduruldu' AND EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'bld04' AND z.anahtar = e.kimlik::text)) ek,
       EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')) acik,
-      EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu <> 'KN' AND e.statu IN ('Aktif', 'Tamamlandı', 'Durduruldu', 'Kapalı')) basladi` /* K35 (U1-053): tamamlanan keşif iş emri onarım başladı sayılmaz */, [dosya])).rows[0];
+      EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu <> 'KN' AND e.statu IN ('Aktif', 'Tamamlandı', 'Durduruldu', 'Kapalı')) basladi,
+      NOT EXISTS (SELECT 1 FROM kesif k WHERE k.dosya_ref = $1 AND k.durum <> 'İptal') AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'KN' AND e.statu NOT IN ('Taslak', 'İç Onayda', 'Kabul Bekliyor', 'İptal', 'Yerine Geçti')) planlanmadi` /* K35 (U1-053): tamamlanan keşif iş emri onarım başladı sayılmaz */, [dosya])).rows[0];
   const cayma = await caymaEngeli(db, dosya);
-  return { beklemede, yasalBekleme: Boolean(cayma) && !cayma!.includes('kullanmıştır'), ekBulgu: Boolean(r.ek), acikIs: Boolean(r.acik), isBasladi: Boolean(r.basladi) };
+  return { beklemede, yasalBekleme: Boolean(cayma) && !cayma!.includes('kullanmıştır'), ekBulgu: Boolean(r.ek), acikIs: Boolean(r.acik), isBasladi: Boolean(r.basladi), kesifPlanlanmadi: Boolean(r.planlanmadi) };
 }
 
 belgeBagiKaydet('Talep', async (db, k, id) => {
@@ -411,7 +412,9 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     // YG-458: fatura bilgisi; belgeyi muhasebe iletir, burada yalnız kayıt görünür.
     const faturalar = (await b.db.query(`SELECT kimlik, fatura_no, fatura_tarihi::text, toplam_eur, toplam_tl, durum FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL AND muhatap <> 'Sigorta Şirketi' AND $2 ORDER BY fatura_tarihi`, [d.kimlik, musteriTarafi])).rows;
     // YG-481, K28: teslime hazır uyarısı (kalan gün ve barınma gideri) yalnız dosya Aktif ve Teslim aşamasındayken döner; aşama geri alındıysa (ör. BLG-3) eski hazır bildirimi durum ve sıradaki adımla çelişmesin diye gösterilmez.
-    const teslim = d.statu === 'Aktif' && d.asama === 'Teslim' ? (await b.db.query(`SELECT teslime_hazir_zamani, teslim_son_tarihi::text, GREATEST(teslim_son_tarihi - current_date, 0) AS kalan_gun FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0] ?? null : null;
+    // Y-12 (K38): yat teslim edildiyse (onaylı, onaysız, ıslak imzalı ya da kurumsal e-postayla) "teslime hazır / barınma gideri" hatırlatması gösterilmez.
+    const teslimEdildi = Boolean((await b.db.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum LIKE 'Teslim Edildi%' LIMIT 1`, [d.kimlik])).rowCount);
+    const teslim = d.statu === 'Aktif' && d.asama === 'Teslim' && !teslimEdildi ? (await b.db.query(`SELECT teslime_hazir_zamani, teslim_son_tarihi::text, GREATEST(teslim_son_tarihi - current_date, 0) AS kalan_gun FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0] ?? null : null;
     // YG-1450: düğme yalnız süresi içinde ve bireysel kayıtta görünür.
     const cayma = Boolean((await b.db.query(`SELECT 1 FROM on_bilgilendirme_cayma_kaydi WHERE dosya_ref = $1 AND cayma_zamani IS NULL AND cayma_bitis > now() LIMIT 1`, [id])).rowCount);
     const fotograflar = (await b.db.query(`SELECT kimlik, aciklama, onay_zamani FROM portal_ilerleme_fotografi WHERE dosya_ref = $1 AND kaldirma_zamani IS NULL ORDER BY onay_zamani`, [d.kimlik])).rows; // YG-458

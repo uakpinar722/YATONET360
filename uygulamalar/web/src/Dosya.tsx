@@ -363,7 +363,8 @@ const HIZMET_YARDIM = 'Dosyanın hizmet türünü seçiniz. Yat atık alım hizm
  */
 const CAYMA_YARDIM = 'Yat sahibi işi ticari olmayan amaçla yaptıran gerçek kişi (bireysel müşteri) olduğu için 6502 sayılı Kanun uygulanır: yat sahibinin cayma hakkı vardır ve cayma süresi dolmadan iş emri yalnız yat sahibinin erken başlama onayıyla verilir.';
 /** OZT-1: olay özetine yapıştırılmış "· Sigorta Durumu: …" parçasını ayırır (yat sahibi portalı bu biçimde kaydeder). */
-export const ozetAyir = (x: string) => { const m = /\s*·\s*Sigorta Durumu:\s*([^·]+)/u.exec(x); return { metin: (m ? x.replace(m[0], '') : x).trim(), sigorta: m ? m[1]!.trim() : '' }; };
+// Y-10 (K38): "· Bildirim Türü: …" iç eki de alıntıdan ayrılır (ayrı satırda gösterilir).
+export const ozetAyir = (x: string) => { const m = /\s*·\s*Sigorta Durumu:\s*([^·]+)/u.exec(x); const t = /\s*·\s*Bildirim Türü:\s*([^·]+)/u.exec(x); let metin = x; if (m) metin = metin.replace(m[0], ''); if (t) metin = metin.replace(t[0], ''); return { metin: metin.trim(), sigorta: m ? m[1]!.trim() : '', tur: t ? t[1]!.trim() : '' }; };
 /** IEK-2 (CEO 31.12.2026): ihbar eksiklerinin satır içi formu (yalnız eksik olan alanlar; sigorta hasar dosya no açılış formundadır). */
 function IhbarEksikFormu({ id, eksik, yenile }: { id: string; eksik: string[]; yenile: () => unknown }) {
   const olayT = eksik.includes('Olay tarihi'); const olayY = eksik.includes('Olay yeri'); const sahip = eksik.includes('Yat sahibi'); const iletisim = sahip || eksik.some((x) => /iletişim/i.test(x));
@@ -509,6 +510,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
           ['İletişim kişileri', t.iletisim_kisileri ?? ''],
           ['Nerede', [t.yat_mevcut_konumu, t.yat_mevcut_durumu].filter(Boolean).join(' · ')],
           ['Yat', [[t.marka, t.model].filter(Boolean).join(' '), t.tam_boy_m != null ? `${String(t.tam_boy_m).replace('.', ',')} m` : '', t.govde_malzemesi && t.govde_malzemesi !== 'Bilinmiyor' ? t.govde_malzemesi : ''].filter(Boolean).join(' · ')],
+          ['Bildirim Türü', oz.tur],
           ['Sigorta', sg],
         ] as [string, string][]).filter(([, v]) => v.trim());
         return <div className="ozet ihb-ozet">
@@ -788,7 +790,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             <span className="ks-liste">{one.map((b) => { const n = baglam.bekleyen[b] ?? 0; const ad = b.replace(/^FR-[A-Z]+-\d+ /, ''); return <button key={b} type="button" className={`ks-bag ks-ton-${BOLUM_TONU[ad] ?? 'notr'}${aktifBolum === b ? ' etkin' : ''}`} aria-current={aktifBolum === b ? 'true' : undefined} onClick={() => { setAktifBolum(b); bolumeGit(b); }}>
               <span className="ks-simge" aria-hidden="true">{BOLUM_SIMGE[ad] ?? '›'}</span><span className="ks-ad">{ad}</span>{n > 0 && <em className="ks-sayi" aria-label={`${n} bekleyen`}>{n}</em>}</button>; })}</span></nav>}
           {/* AŞM-1 A: kendiliğinden ilerleyen aşamada elle geçiş yok; beklenen iş ve sorumlu rol yazılır */}
-          {d.statu === 'Aktif' && sonraki && !d.elleAsama && <DurumSatiri tur="bilgi" bas="Aşama kendiliğinden ilerler.">Şu an beklenen: {(() => { const y = asamaIsleri(d.yapilacaklar).find((x) => x.engel) ?? asamaIsleri(d.yapilacaklar)[0]; return y ? `${isCumlesi(y.is, false).cumle.replace(/\.$/, '')} (${y.sorumlu})` : sonraki === 'Teklif' && d.knBekleyen ? (d.knBekleyen === 'yanit' ? 'Firmanın keşif iş emrine yanıtı (Çözüm Ortağı)' : 'Firmanın Teknik Rapor ve Fiyat Teklifi (Çözüm Ortağı)') /* U2-020 (K37) */ : BEKLENEN_IS[sonraki] ?? 'sıradaki iş'; })()}</DurumSatiri>}
+          {d.statu === 'Aktif' && sonraki && !d.elleAsama && <DurumSatiri tur="bilgi" bas="Aşama kendiliğinden ilerler.">Şu an beklenen: {(() => { const y = asamaIsleri(d.yapilacaklar).find((x) => x.engel) ?? asamaIsleri(d.yapilacaklar)[0]; return y ? `${isCumlesi(y.is, false).cumle.replace(/\.$/, '')} (${y.sorumlu})` : (sonraki === 'Teklif' || sonraki === 'Onay') && d.knBekleyen /* Y-05 (K38): keşifsiz izinde Teklif aşamasında da */ ? (d.knBekleyen === 'yanit' ? 'Firmanın keşif iş emrine yanıtı (Çözüm Ortağı)' : 'Firmanın Teknik Rapor ve Fiyat Teklifi (Çözüm Ortağı)') /* U2-020 (K37) */ : BEKLENEN_IS[sonraki] ?? 'sıradaki iş'; })()}</DurumSatiri>}
           {d.statu === 'Aktif' && sonraki && d.elleAsama && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && (() => {
             // Hazır olma bilgisi sunucunun "İlerlemeyi Engelliyor" işaretli işlerinden okunur; geçişin kendisi yine sunucu kapılarından (KAPILAR) geçer, kapı gevşetilmez.
             const engel = asamaIsleri(d.yapilacaklar).filter((x) => x.engel);
@@ -1119,7 +1121,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <fieldset><legend>Keşifte İzinli İşlemler</legend>{izinliSecenek.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={izinli.includes(x)} onChange={(e) => setIzinli(e.target.checked ? [...izinli, x] : izinli.filter((z) => z !== x))} /><span>{x}</span></label>)}</fieldset>
           <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/kesif`, { amac, baslangic: isoZaman(kBas), bitis: isoZaman(kBit), izinli }).then((r) => { taslakTemizle(`saha:${id}`); return r; }))}>Keşif Görevi Aç</button>
         </>}
-        {acikKesif && v.fotoEksik.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eksik Fotoğraf: {v.fotoEksik.join(', ')}</>} />}
+        {acikKesif?.tamamlar && d.asama === 'Keşif' && v.fotoEksik.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eksik Fotoğraf: {v.fotoEksik.join(', ')}</>} />}{/* Y-07 (K38): yalnız keşfi tamamlayacak kişiye ve Keşif aşamasında; keşfi firma yaptığında ya da sonraki aşamalarda dosyayı her açışta uyarı çıkmaz */}
         {acikKesif?.tamamlar && <>
           <div className="yan"><label htmlFor="ks-i">İncelenen Alanlar</label><input id="ks-i" value={inc} onChange={(e) => setInc(e.target.value)} />
           <label htmlFor="ks-e">Erişilemeyen Alanlar</label><input id="ks-e" value={eris} onChange={(e) => setEris(e.target.value)} /></div>

@@ -6,6 +6,7 @@ import { izYaz } from './denetim.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { olayOzeti } from './belge_uret.js';
 
 export const KESIF_HAZIR = 'Keşif Talebi Hazır'; export const FIRMAYA_GONDER = 'Firmaya Gönder';
 
@@ -29,7 +30,7 @@ export async function kesifBaslat(c: PoolClient, dosya: string, dosyaNo: string,
   let engel = !tm ? 'Dosyada Teknik Müdür yok.' : !ic ? 'İş emri kendiliğinden açılamadı.' : '';
   if (tm && ic) {
     await c.query('SAVEPOINT sdl_k10_kesif');
-    const r = await ic(c, tm, dosya, { tur: 'KN', firma: d.kesif_firma_ref, yer: String(d.konum ?? '').trim() || 'Yatın bulunduğu yer', kapsam: String(d.ihtiyac_tanimi ?? '').trim() || 'Hasar keşfi', bedel: 0, secimGerekcesi: 'Operasyon Müdürünün dosya açılışında seçtiği firma (SDL-K10)' });
+    const r = await ic(c, tm, dosya, { tur: 'KN', firma: d.kesif_firma_ref, yer: String(d.konum ?? '').trim() || 'Yatın bulunduğu yer', kapsam: (olayOzeti(d.ihtiyac_tanimi) ?? '').trim() || 'Hasar keşfi' /* Y-10 (K38): ihbarın iç ekleri (Bildirim Türü, Sigorta Durumu) iş emri kapsamına yazılmaz */, bedel: 0, secimGerekcesi: 'Operasyon Müdürünün dosya açılışında seçtiği firma (SDL-K10)' });
     if (r.kod === 200) {
       await c.query('RELEASE SAVEPOINT sdl_k10_kesif');
       const no = String(r.govde.isEmriNo ?? '');
@@ -59,6 +60,6 @@ export function kesifTalebiYollari(s: FastifyInstance, b: Baglam) {
     const { id } = i.params as { id: string };
     if (i.oturum!.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT d.konum, t.ihtiyac_tanimi FROM dosya d JOIN talep t ON t.kimlik = d.talep_ref WHERE d.kimlik = $1`, [id])).rows[0];
-    return d ? { yer: d.konum ?? '', kapsam: d.ihtiyac_tanimi ?? '' } : yok(y);
+    return d ? { yer: d.konum ?? '', kapsam: olayOzeti(d.ihtiyac_tanimi) ?? '' /* Y-10 (K38) */ } : yok(y);
   });
 }
