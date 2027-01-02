@@ -23,10 +23,23 @@ const ILK = 10;
  * kırmızı Acil rozetli satırdır. Bileşen her zaman bağlı kalır (sayısını bildirir); sayı 0 iken satır gizlidir.
  */
 export interface AcilSatir { anahtar: string; n: number; el: ReactNode }
+/**
+ * U6-Y01 (K42): telefonda acil kart (olay yöneticisi, nöbet devri, yükselen çağrı, kritik öncelikli iş) daraltılmış gelir: tek satır başlık ve Aç düğmesi;
+ * kartın ayrıntısı ve düğmeleri Aç ile açılır. Böylece uzun acil kart ilk işi ilk ekranın dışına itmez. Masaüstünde kart eskisi gibi açıktır.
+ */
+const TELEFON = '(max-width: 560px)';
+const telefonMu = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(TELEFON).matches);
+function useTelefon() {
+  const [t, setT] = useState(telefonMu);
+  useEffect(() => { const m = window.matchMedia?.(TELEFON); if (!m) return undefined; const f = () => setT(m.matches); m.addEventListener?.('change', f); return () => m.removeEventListener?.('change', f); }, []);
+  return t;
+}
 
 export function SiradakiIslerim({ l, id, ek, ilkAcik = true, acil = [] }: { l: SiraIsi[]; id: string; ek?: ReactNode; ilkAcik?: boolean; acil?: AcilSatir[] }) {
   const acilVar = acil.some((x) => x.n > 0); const ilkAcil = acil.find((x) => x.n > 0)?.anahtar;
-  const ilkAnahtar = ilkAcik && !acil.some((x) => x.n > 0) ? l[0]?.anahtar ?? null : null;
+  const telefon = useTelefon(); const [acilAcik, setAcilAcik] = useState<ReadonlySet<string>>(() => new Set());
+  // U6-Y01 (K42): telefonda ilk satır kritik öncelikli (Acil) işse kendiliğinden açılmaz; satır tek başına görünür, kart Aç ile açılır.
+  const ilkAnahtar = ilkAcik && !acil.some((x) => x.n > 0) && !(telefon && l[0]?.tur === 'Acil') ? l[0]?.anahtar ?? null : null;
   const [acik, setAcik] = useState<ReadonlySet<string>>(() => new Set(ilkAnahtar ? [ilkAnahtar] : []));
   const [tum, setTum] = useState(false);
   // Sıradaki iş değişince (kart sonuçlandı, yeni kart geldi) yeni ilk satır açık gelir; kullanıcının açtığı diğer satırlar açık kalır.
@@ -47,10 +60,12 @@ export function SiradakiIslerim({ l, id, ek, ilkAcik = true, acil = [] }: { l: S
     <Bolum b="Sıradaki İşlerim" ek={ek} />
     <ul className="si-liste" aria-label="Sıradaki İşlerim">
       <li className="si-satir si-baslik" aria-hidden="true"><span>Tür</span><span>Dosya ve İş</span><span>Son Tarih</span><span /></li>
-      {acil.map((x) => <li key={x.anahtar} className={`si-satir si-acil-satir${x.anahtar === ilkAcil ? ' si-sirada' : ''}`} hidden={x.n === 0} data-tur="Acil">
+      {acil.map((x) => { const dar = telefon && !acilAcik.has(x.anahtar);
+        return <li key={x.anahtar} className={`si-satir si-acil-satir${x.anahtar === ilkAcil ? ' si-sirada' : ''}${dar ? ' si-acil-dar' : ''}`} hidden={x.n === 0} data-tur="Acil">
         <span className="si-tur"><em className="rozet kirmizi">Acil</em></span>
         <div className="si-icerik si-acil-icerik">{x.anahtar === ilkAcil && <span className="si-et">Sıradaki İş</span>}{x.el}</div>
-      </li>)}
+        {telefon && <button type="button" className={`btn2 kucuk birincil si-acil-ac${dar ? '' : ' cerceve'}`} aria-expanded={!dar} onClick={() => setAcilAcik((s) => { const y = new Set(s); if (y.has(x.anahtar)) y.delete(x.anahtar); else y.add(x.anahtar); return y; })}>{dar ? 'Aç' : 'Kapat'}</button>}
+      </li>; })}
       {gorunen.map((x, n) => { const a = acik.has(x.anahtar);
         return <li key={x.anahtar} id={`si-${x.anahtar}`} className={`si-satir${n === 0 && !acilVar ? ' si-sirada' : ''}${a ? ' si-acik' : ''}`} data-tur={x.tur}>
           <span className="si-tur"><em className={`rozet ${RENK[x.tur]}`}>{x.tur}</em></span>
