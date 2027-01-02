@@ -135,7 +135,7 @@ async function yolAc(T, tanim) {
       if (onceki) {
         const c = p.locator('header button.cikis');
         if (await c.count()) { await c.first().click(); } else await p.goto(WEB, { waitUntil: 'load' });
-      } else await p.goto(WEB, { waitUntil: 'load' });
+      } else await p.goto(WEB, { waitUntil: 'load', timeout: 60000 }); // K47: ilk açılışta Vite modülleri derler (soğuk başlangıç, yoğun makine); 12 sn yetmeyebilir
       await p.locator('#dg-kod').waitFor({ timeout: 20000 }).catch(() => { throw new Kaldi(`giriş ekranı gelmedi (${onceki ? 'Çıkış sonrası' : 'ilk açılış'})`); });
       await p.locator('#dg-kod').fill(DENEME_KODU);
       const d = p.locator('button.dg-kisi', { has: p.locator('b', { hasText: new RegExp(`^${kisi.ad.replace(/[()]/g, '\\$&')}$`) }) });
