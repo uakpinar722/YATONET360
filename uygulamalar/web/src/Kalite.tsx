@@ -401,7 +401,7 @@ export function SigortaGonderimBolumu({ id }: { id: string }) {
   const ac = (k: string) => setTimeout(() => setHazir((h) => ({ ...h, [k]: true })), 2100);
   useEffect(() => { for (const g of l) if (g.durum === 'Birinci Teyit' && !hazir[g.kimlik]) ac(g.kimlik); }, [l]);
   const teyit = (g: Gonderim, adim: number) => { setHata(''); void istek<{ baglanti?: string }>(`/sigorta-gonderim/${g.kimlik}/teyit`, { adim }).then((r) => { if (r.baglanti) setBaglanti(r.baglanti); return yukle(); }).catch((x) => setHata((x as Error).message)); };
-  if (!l.length && !baglanti && !hata) return null;
+  if (!l.length && !baglanti && !hata) return null; // BLM-Ö1 (CEO 02.01.2027, karar 122): veri yokken bu koşullu bölüm "Tüm Bölümleri Göster"de boş kutu olarak gösterilmez
   return (
     <Blok baslik="Dış Gönderim Teyidi">{/* AÇ-6 (CEO 26.12.2026): eski adı Sigortaya Gönderim Teyidi */}
       {hata && <div className="hata" role="alert">{hata}</div>}

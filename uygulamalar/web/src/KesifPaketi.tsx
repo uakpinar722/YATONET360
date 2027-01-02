@@ -286,7 +286,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
   const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string)) => { setHata(''); setNot(''); try { const r = await f(); if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yukle(); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
   if (!v) return null;
   const p = v.paket;
-  const eski = v.eskiCetvel ? eskiCetvel : null;
+  const eski = v.eskiCetvel ? eskiCetvel : null; // BLM-Ö1 (CEO 02.01.2027, karar 122): Kapsam ve Metraj Cetveli koşullu bölümdür; gerekmiyorsa "Tüm Bölümleri Göster"de boş kutu olarak gösterilmez
   if (!p) return <>{v.knVar && <Blok baslik="Keşif Paketi · LGM Kontrolü ve Onay"><Bos m="Keşif paketi bulunmamaktadır." adim="Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Teknik Müdür kontrol edip onaylar." /></Blok>}{eski}</>;
   const kontrolde = p.durum === 'Kontrolde'; const yetkili = kontrolde && v.rollerim.includes('Teknik Müdür'); // SDL-K11
   const olcutGerekmez = (s: LgmSatir) => ['Malzeme', 'Nakliye', 'Masraf'].includes(s.kalem_turu ?? ''); // K32 (U1-039): malzeme, nakliye ve masraf ölçüt istemez

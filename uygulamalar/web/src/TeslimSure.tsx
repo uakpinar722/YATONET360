@@ -12,7 +12,7 @@ export function TeslimSure({ dosya }: { dosya: string }) {
   const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ sonuc: 'Uzama Yok', ekGun: '', gerekce: '' }); const [m, setM] = useState('');
   const yk = () => istek<V>(`/dosya/${dosya}/teslim-sure`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [dosya]);
-  if (!v?.tahmini) return null;
+  if (!v?.tahmini) return null; // BLM-Ö1 (CEO 02.01.2027, karar 122): veri yokken bu koşullu bölüm "Tüm Bölümleri Göster"de boş kutu olarak gösterilmez
   const uz = f.sonuc === 'Uzama Var';
   const kaydet = () => void istek<{ yeniTarih: string | null; gecBildirim: boolean }>(`/dosya/${dosya}/teslim-sure`, { sonuc: f.sonuc, ekGun: uz ? Number(f.ekGun) : undefined, gerekce: uz ? f.gerekce : undefined }).then((r) => { setM(r.yeniTarih ? `Yeni teslim tarihi ${tr(r.yeniTarih)}; taraflara iletildi.${r.gecBildirim ? ' 3 iş gününden az kala bildirildi.' : ''}` : 'Değerlendirme kaydedildi.'); setF({ sonuc: 'Uzama Yok', ekGun: '', gerekce: '' }); return yk(); }).catch((e) => setM(e.message));
   return <Blok baslik="Teslim Süresi" sade>{m && <div className="not" role="status">{m}</div>}

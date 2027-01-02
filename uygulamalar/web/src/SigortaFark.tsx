@@ -13,7 +13,7 @@ export function SigortaFark({ dosya }: { dosya: string }) {
   const [v, setV] = useState<{ yetkili: boolean; teklifler: T[] } | null>(null); const [tut, setTut] = useState<Record<string, string>>({}); const [sec, setSec] = useState<Record<string, Record<number, string>>>({}); const [ne, setNe] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>(`/dosya/${dosya}/sigorta-fark`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [dosya]);
-  if (!v?.yetkili || !v.teklifler.length) return null;
+  if (!v?.yetkili || !v.teklifler.length) return null; // BLM-Ö1 (CEO 02.01.2027, karar 122): veri yokken bu koşullu bölüm "Tüm Bölümleri Göster"de boş kutu olarak gösterilmez
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(hataIletisi(e)));
   const karar = (t: T) => { const s = sec[t.kimlik] ?? {}; const al = (d: string) => Object.entries(s).filter(([, x]) => x === d).map(([k]) => Number(k)); is(istek(`/teklif/${t.kimlik}/odeme-farki`, { neden: ne[t.kimlik] ?? 'Diğer', kapsamdan: al('k'), ayri: al('a') }), 'Fark kararı kaydedildi.'); };
   return <Blok baslik="Sigorta Ödeme Tutarı" sade><SonucSatiri m={m} />

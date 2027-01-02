@@ -30,7 +30,7 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
   const yukle = () => istek<V>(`/dosya/${id}/teknik-kabul`).then(setV).catch(() => setV(null));
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<unknown>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); await yenile(); return true; } catch (x) { setHata((x as Error).message); return false; } };
-  if (!v || !v.isEmirleri.length) return null;
+  if (!v || !v.isEmirleri.length) return null; // BLM-Ö1 (CEO 02.01.2027, karar 122): veri yokken bu koşullu bölüm "Tüm Bölümleri Göster"de boş kutu olarak gösterilmez
   const bekleyen = v.isEmirleri.filter((e) => e.statu === 'Tamamlandı' && !['Kabul', 'Koşullu Kabul', 'Paket Kabulü'].includes(e.teknik_kabul_sonucu ?? ''));
   const taslak = v.kontrolListeleri.filter((x) => x.statu === 'Taslak');
   const yanitsiz = taslak.reduce((a, x) => a + x.maddeler.filter((m) => !m.sonuc).length, 0);
