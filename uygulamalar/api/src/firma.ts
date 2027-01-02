@@ -1048,7 +1048,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (!kesifZamani || Number.isNaN(kesifZamani.getTime())) return y.code(400).send({ hata: 'Keşif tarihini ve saatini giriniz.' });
       if (kesifZamani.getTime() < Date.now() - 3_600_000) return y.code(400).send({ hata: 'Keşif tarihi ve saati geçmiş bir zaman olamaz.' });
     }
-    // F4 (CEO 26.12.2026): onarım ve ek iş emrinde firma kabul ederken işe başlama ön koşullarını işaretler (işaretlemediği eksik sayılır; liste YG-368 ile aynı).
+    // F4 (CEO 26.12.2026): onarım ve ek iş emrinde firma kabul ederken sağlanan ön koşulların listesi gelir (listede olmayan eksik sayılır; liste YG-368 ile aynı). ÖNK-1 (CEO 02.01.2027): ekranda tek "Tüm ön koşullar sağlandı" kutusu; "Sağlanmayan var" seçilince yalnız sağlanmayan işaretlenir, ekran listeyi buna göre gönderir (kayıt ve iz aynen).
     const onKosulIster = g.yanit === 'Kabul' && ['ON', 'EK'].includes(e.is_emri_turu);
     const firmaOnKosul = onKosulIster ? [...new Set((Array.isArray(g.onKosul) ? g.onKosul : []).filter((x): x is string => typeof x === 'string' && ON_KOSULLAR.includes(x)))] : null;
     const sokum = g.yanit === 'Kabul' && e.is_emri_turu === 'KN' && g.sokumNumune === true; // AÇ-4
@@ -1082,10 +1082,10 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
         const dsr = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0]?.dosya_sorumlusu_ref as string | null;
         if (!eksikOn.length && !engel && dsr) {
           await isiBaslat(c, e.kimlik, 'Başlanabilir', [], null); basladi = true;
-          await izYaz(c, { aktor: null, eylem: 'İş Kendiliğinden Başladı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: 'F4: firma bütün işe başlama ön koşullarını işaretledi', sonuc: 'Başarılı', kanal: 'Sistem' });
+          await izYaz(c, { aktor: null, eylem: 'İş Kendiliğinden Başladı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: 'F4, ÖNK-1: firma tüm işe başlama ön koşullarının sağlandığını bildirdi', sonuc: 'Başarılı', kanal: 'Sistem' });
         } else {
           const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
-          await kartAc(c, { tur: ISE_BASLAMA, kategori: 'islem', baslik: `${e.is_emri_no} · İşe Başlama Kontrolü`, ozet: (eksikOn.length ? `Firmanın işaretlemediği ön koşul: ${eksikOn.join(', ')}. Ön koşul sağlanınca Başlanabilir, sağlanmadan başlanacaksa gerekçeyle Koşullu Başlanabilir seçiniz.` : `Ön koşullar tamam; iş kendiliğinden başlayamadı: ${engel ?? 'Dosya Sorumlusu atanmamış.'}`).slice(0, 1000), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(tm ? { sahipKullanici: tm } : { sahipRol: await rolId(c, 'Teknik Müdür') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+          await kartAc(c, { tur: ISE_BASLAMA, kategori: 'islem', baslik: `${e.is_emri_no} · İşe Başlama Kontrolü`, ozet: (eksikOn.length ? `Firmanın sağlanmadı dediği ön koşul: ${eksikOn.join(', ')}. Ön koşul sağlanınca Başlanabilir, sağlanmadan başlanacaksa gerekçeyle Koşullu Başlanabilir seçiniz.` : `Ön koşullar tamam; iş kendiliğinden başlayamadı: ${engel ?? 'Dosya Sorumlusu atanmamış.'}`).slice(0, 1000), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(tm ? { sahipKullanici: tm } : { sahipRol: await rolId(c, 'Teknik Müdür') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
         }
       }
       if (g.yanit !== 'Kabul' && ds) await kartAc(c, { tur: g.yanit === 'Ret' ? 'Firma Değiştir' : 'Firma Çekincesi', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma ${g.yanit}`, ozet: g.aciklama!.trim().slice(0, 200), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });

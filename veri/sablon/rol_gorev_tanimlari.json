@@ -6896,7 +6896,7 @@
 },
 {
 "t": "m",
-"m": "Görevlendirme: keşif paketli dosyada onarım iş emri onaylı tekliften (keşif paketini gönderen firma, onaylanan kalemler) dolu oluşur ve kendiliğinden onaya gider; firma kabulde işe başlama ön koşullarını işaretler, hepsi tamamsa iş kendiliğinden başlar (eksikse Teknik Müdüre “İşe Başlama Kontrolü” kartı düşer); TPL-07 başlangıç toplantısı yalnız gerekli olması durumunda yapılır ve işe başlamayı engellemez; Yat Teslim Tutanağı ile yatı teslim alır; yalnız keşif paketi olmayan eski dosyalarda firmayı Paydaş Yönetimi Uzmanının sağladığı uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre önerir ve iş emrini (Dosya no-TürNN) hazırlayıp Operasyon Müdürünün onayına sunar."
+"m": "Görevlendirme: keşif paketli dosyada onarım iş emri onaylı tekliften (keşif paketini gönderen firma, onaylanan kalemler) dolu oluşur ve kendiliğinden onaya gider; firma kabulde tek “Tüm ön koşullar sağlandı” kutusunu işaretler (sağlanmayan varsa yalnız onu işaretler), hepsi tamamsa iş kendiliğinden başlar (sağlanmayan varsa Teknik Müdüre “İşe Başlama Kontrolü” kartı düşer); TPL-07 başlangıç toplantısı yalnız gerekli olması durumunda yapılır ve işe başlamayı engellemez; Yat Teslim Tutanağı ile yatı teslim alır; yalnız keşif paketi olmayan eski dosyalarda firmayı Paydaş Yönetimi Uzmanının sağladığı uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre önerir ve iş emrini (Dosya no-TürNN) hazırlayıp Operasyon Müdürünün onayına sunar."
 },
 {
 "t": "m",
@@ -8390,7 +8390,7 @@
 },
 {
 "t": "m",
-"m": "Başlangıç toplantısı yalnız gerekli olması durumunda yapılır; yapılırsa katılır (işe başlamayı engellemez); firma kabulde işe başlama ön koşullarını işaretler ve hepsi tamamsa iş kendiliğinden başlar; ön koşul eksikse veya keşif iş emrinde Başlangıç Kontrolünü (ekran adımı: firma portalı Başlangıç / Günlük Kayıt / Kapanış; Başlanabilir, Koşullu Başlanabilir, Bekletilir) yapabilir; onarım alanı teslimi ve ilk durum kaydını yapar."
+"m": "Başlangıç toplantısı yalnız gerekli olması durumunda yapılır; yapılırsa katılır (işe başlamayı engellemez); firma kabulde tek “Tüm ön koşullar sağlandı” kutusunu işaretler (sağlanmayan varsa yalnız onu işaretler) ve hepsi tamamsa iş kendiliğinden başlar; ön koşul eksikse veya keşif iş emrinde Başlangıç Kontrolünü (ekran adımı: firma portalı Başlangıç / Günlük Kayıt / Kapanış; Başlanabilir, Koşullu Başlanabilir, Bekletilir) yapabilir; onarım alanı teslimi ve ilk durum kaydını yapar."
 },
 {
 "t": "m",

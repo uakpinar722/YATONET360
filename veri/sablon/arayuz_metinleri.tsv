@@ -5372,14 +5372,19 @@ Yalnız eksik bilgiler sorulur; bilinmiyorsa boş bırakınız, Dosya sayfasınd
 Yat Bilgisine Git	Go to Yacht Information	
 "{}" işareti	"{}" mark	
 {} madde yanıtı	{} item responses	
-{} ön koşul işaretlenmedi: kabul edebilirsiniz; işe başlamayı LGM Teknik Müdürü kontrol eder.	{} prerequisites not checked: you can accept; the LGM Technical Manager checks the start of work.	
+Firmanın sağlanmadı dediği ön koşul: {}	Prerequisite reported as not met by the company: {}	
 Dosya kapandı{}.	File closed{}.	
 Dosya Kapanış Özeti	File Closure Summary	
 Eksikler (Hayır Yanıtlı Maddeler İçin)	Deficiencies (for Items Answered No)	
 Firma işi bitirince Teknik Uzman bu ekranda kontrol listesini açar ve doldurur.	When the company finishes the work, the Technical Specialist opens and completes the checklist on this screen.	
 Garanti Kaynağı	Warranty Source	
 İkinci Teyit: Gönder	Second Confirmation: Send	
-İşe Başlama Ön Koşulları (Sağlananları İşaretleyiniz)	Prerequisites for Starting Work (Check Those Provided)	
+İşe Başlama Ön Koşulları	Prerequisites for Starting Work	
+Tüm ön koşullar sağlandı	All prerequisites are met	
+Sağlanmayan var	Some are not met	
+Yalnız sağlanmayan ön koşulu işaretleyiniz.	Please tick only the prerequisite that is not met.	
+Kabul ettiğinizde iş hemen başlar.	Once you accept, the work starts immediately.	
+Kabul edebilirsiniz; işe başlamayı LGM Teknik Müdürü kontrol eder.	You can accept; the LGM Technical Manager checks the start of work.	
 Kapanış e-postası sigortaya gönderildi.	The closure e-mail has been sent to the insurer.	
 Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: {}.	Closure approved; the file closes automatically once these conditions are met: {}.	
 Kontrol listesi henüz açılmadı.	The checklist has not been opened yet.	

@@ -1490,6 +1490,153 @@
     "aciklama": "İş başlayınca \"Müşteri İlerleme Özetini Gönder\" kartı açılır; özet taslağını program yazar. Sigortalı dosyada aynı özet iki teyitle sigortaya ve eksperine gider; ilk özette öngörülen teslim tarihi yazar, ayrı teslim tarihi gönderimi yoktur. Özet Normal öncelikte haftada bir gönderilir; firma adı, fiyat, maliyet ve iç not içermez.",
     "kaynak": "Dosya Sorumlusu görev tanımı Günlük (K-188); YG-1640; YG-2142"
    }
+  ],
+  "aktif": false,
+  "arsiv": {
+   "tarih": "2027-01-02",
+   "yerine": "EGT-OP-07-R2",
+   "gerekce": "ÖNK-1 (CEO 02.01.2027): firma on ön koşul kutusunu tek tek işaretlemez; tek \"Tüm ön koşullar sağlandı\" kutusu, sağlanmayan varsa yalnız o madde işaretlenir."
+  }
+ },
+ {
+  "kod": "EGT-OP-07-R2",
+  "ad": "Çözüm Ortağı Görevlendirme ve İşe Başlama",
+  "ozet": "Firma önerisi, garantili ekipman, onarım iş emrinin tekliften oluşması, firma kabul süresi, ön koşullarla kendiliğinden işe başlama ve ilk ilerleme özeti kurallarını uygular.",
+  "sira": 107,
+  "sure_dk": 20,
+  "dosya": {
+   "no": "EGT-0107",
+   "yat": "Eğitim Yatı Kumru",
+   "olay": "Ana makine soğutma arızası"
+  },
+  "adimlar": [
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Operasyon Müdürü EGT-0107'nin keşif iş emri için firma seçerken görüşünüzü soruyor. Listede bir firmanın sicil belgesinin süresi dolmuş.",
+    "soru": "Firmayı nasıl önerirsiniz?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Firma Yönetimi uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre öneririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Belgesi dolmuş firmayı, işi iyi bildiği için öneririm."
+     },
+     {
+      "metin": "Listede en ucuz firmayı öneririm."
+     },
+     {
+      "metin": "Yata en yakın firmanın otomatik seçilmesini isterim."
+     }
+    ],
+    "aciklama": "Firma, Firma Yönetimi uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre seçilir; en yakın veya en ucuz firma otomatik seçilmez, süresi dolmuş belgeli firma seçilemez. Keşif iş emrini Operasyon Müdürü çıkarır; onarımı keşif paketini gönderen firma yapar.",
+    "kaynak": "Dosya Sorumlusu görev tanımı Görevlendirme; YG-303; YG-304"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Açılışta yatın deniz suyu pompasının üretici garantisinde olduğu kaydedilmiş.",
+    "soru": "Pompa işini kime verirsiniz?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "İlgili markanın yetkili servisine veririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Ana makine işini yapan firmaya, tek iş emrinde veririm.",
+      "durdurur": "Garanti süresindeki ekipmanda başka firmaya iş emri açılamaz; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Garantiyi dikkate almadan en hızlı firmaya veririm."
+     }
+    ],
+    "aciklama": "Garanti süresindeki ekipmanda iş yalnız ilgili markanın yetkili servisine verilir; başka firmaya iş emri sistemce engellenir.",
+    "kaynak": "YG-332; YG-109"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Teklif onaylandı; onarım iş emrinin nasıl hazırlanacağı soruluyor.",
+    "soru": "Onarım iş emri nasıl oluşur?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "İş emrine firmanın birim fiyatlarını yazıp doğrudan yayımlarım."
+     },
+     {
+      "metin": "İş emrini kendim hazırlayıp kendim onaylarım."
+     },
+     {
+      "metin": "Program iş emrini onaylı tekliften dolu oluşturur ve kendiliğinden onaya gönderir; firmaya giden iş emri PDF'i fiyatsızdır.",
+      "dogru": true
+     },
+     {
+      "metin": "İş emrine sigorta şirketinin adını ve hasar dosya numarasını yazarım."
+     }
+    ],
+    "aciklama": "Onarım iş emri paket firmasıyla ve onaylı kalemlerle tekliften dolu oluşur, tek onay kartına gider; Operasyon Müdürüne kontrol kartı yalnız engel varsa açılır. Firma portalda kendi birim fiyatını görür, iş emri PDF'i fiyatsızdır; sigorta kimliği ve hasar no firmaya açıklanmaz.",
+    "kaynak": "Dosya Sorumlusu görev tanımı Görevlendirme (K-201) ve Yetkiler; YG-698; YG-1623"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Dosya Normal öncelikte. Firma iş emrini 4 saat içinde kabul etmedi; ekranınızda \"Firma Değiştir\" görevi açıldı.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Firmanın sahaya ekip göndermesini kabul sayarım."
+     },
+     {
+      "metin": "Aynı firmaya iş emrini sessizce yeniden gönderirim."
+     },
+     {
+      "metin": "Görevi sonuçlandırır, uygun başka bir firmayı öneririm.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "İş emrini öncelik ilk yanıt süresinde kabul etmeyen firma için açılan \"Firma değiştir\" görevi Dosya Sorumlusunca sonuçlandırılır; sessizlik veya personelin sahaya gitmesi kabul sayılmaz.",
+    "kaynak": "Dosya Sorumlusu görev tanımı Günlük (K-209); YG-1853; YG-325"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Firma onarım iş emrini kabul ederken \"Tüm ön koşullar sağlandı\" kutusunu işaretledi.",
+    "soru": "İşe başlama nasıl olur?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "İş kendiliğinden başlar: iş emri Aktif olur, teslim tarihi hesaplanır, yat sahibine \"İşe Başlandı\" yazısı gider. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır; yapılırsa Saha Kayıtları'na kaydederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Başlangıç toplantısı yapılmadan işin başlamasına izin vermem."
+     },
+     {
+      "metin": "Teknik Müdürün İşe Başlama Kontrolü'nü vermesini beklerim."
+     }
+    ],
+    "aciklama": "Firma kabulde tek kutuyla tüm ön koşulların sağlandığını bildirir ve iş kendiliğinden başlar. Sağlanmayan varsa firma yalnız o maddeyi işaretler; bu durumda yalnız o zaman Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır ve işe başlamayı engellemez.",
+    "kaynak": "Dosya Sorumlusu görev tanımı Görevlendirme; YG-1814"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "İş başladı; sigortalı dosya Normal öncelikte. Size \"Müşteri İlerleme Özetini Gönder\" kartı düştü.",
+    "soru": "İlk özeti nasıl gönderirsiniz?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Öngörülen teslim tarihini sigortaya ayrı bir yazıyla gönderirim."
+     },
+     {
+      "metin": "Programın yazdığı taslağı okuyup gerekirse düzeltir, en çok 6 fotoğraf seçip İlerleme Özetini Gönder derim; ardından Dış Gönderim Teyidi kartında iki teyitle aynı özet sigortaya ve eksperine gider, ilk özette öngörülen teslim tarihi yazar.",
+      "dogru": true
+     },
+     {
+      "metin": "Özete firmanın adını ve günlük maliyet tablosunu eklerim."
+     }
+    ],
+    "aciklama": "İş başlayınca \"Müşteri İlerleme Özetini Gönder\" kartı açılır; özet taslağını program yazar. Sigortalı dosyada aynı özet iki teyitle sigortaya ve eksperine gider; ilk özette öngörülen teslim tarihi yazar, ayrı teslim tarihi gönderimi yoktur. Özet Normal öncelikte haftada bir gönderilir; firma adı, fiyat, maliyet ve iç not içermez.",
+    "kaynak": "Dosya Sorumlusu görev tanımı Günlük (K-188); YG-1640; YG-2142"
+   }
   ]
  },
  {
@@ -12085,6 +12232,143 @@
      }
     ],
     "aciklama": "Firma kabulde ön koşulları işaretler; hepsi tamamsa iş kendiliğinden başlar. Eksik ön koşul varsa iş Başlangıç Kontrolünde kalır ve Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer; kontrolü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapar. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır ve işe başlamayı engellemez.",
+    "kaynak": "Saha Koordinatörü görev tanımı, Olay bazlı (Ek II §1.8, §5.3)"
+   },
+   {
+    "rol": "Saha Koordinatörü",
+    "durum": "Firma iş emrini dün kabul etti; başlangıç kontrolünü dünkü tarihle girmeniz isteniyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Dünkü tarihle girerim; kabul dün yapıldı."
+     },
+     {
+      "metin": "Kontrolü atlayıp uygulamayı başlatırım."
+     },
+     {
+      "metin": "Başlangıç kontrolünü firma kabulünden sonra, işlem anında yaparım; geriye dönük tarih atmam.",
+      "dogru": true
+     },
+     {
+      "metin": "Kontrolü iş bitince girerim."
+     }
+    ],
+    "aciklama": "Başlangıç kontrolü firma kabulünden sonra yapılır, geriye dönük tarihli oluşturulamaz; karar verilmeden sahada uygulama başlamaz.",
+    "kaynak": "Saha Koordinatörü görev tanımı, Sürekli; YG-369"
+   },
+   {
+    "rol": "Saha Koordinatörü",
+    "durum": "Kontrolde 'Absorban ve Bariyer Mevcut' maddesi karşılanmıyor; firma 'Başlanabilir' seçmenizi istiyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "'Başlanabilir' seçerim; malzeme öğlene gelir.",
+      "durdurur": "Ön koşullardan biri işaretlenmezse 'Başlanabilir' verilemez; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "'Başlanabilir' seçmem; eksik giderilene kadar 'Bekletilir' ya da sapma gerekçesiyle 'Koşullu Başlanabilir' seçerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Maddeyi işaretli gösterip başlatırım."
+     },
+     {
+      "metin": "Kontrolü kaydetmeden işi başlatırım."
+     }
+    ],
+    "aciklama": "Başlangıç kontrolünde ön koşullar işaretlenir; 'İSG Koordinasyonu Yapıldı' ve 'Absorban ve Bariyer Mevcut' dahil biri eksikse 'Başlanabilir' verilemez, gerekçeyle 'Koşullu Başlanabilir' seçilebilir.",
+    "kaynak": "YG-370; YG-1873; YG-2053"
+   },
+   {
+    "rol": "Saha Koordinatörü",
+    "durum": "Firmanın 'kullanılabilir' işaretli tork anahtarının kalibrasyon bitişi geçmiş.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Ekipmanı kullanım dışı işaretletir ya da sapma gerekçesiyle 'Koşullu Başlanabilir' seçerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Kalibrasyonu sonra yenilenmek üzere 'Başlanabilir' seçerim.",
+      "durdurur": "Kalibrasyon bitişi geçmiş kullanılabilir ekipman varken 'Başlanabilir' verilemez; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Ekipmanın kaydını silerim."
+     },
+     {
+      "metin": "Firmanın beyanını yeterli sayarım."
+     }
+    ],
+    "aciklama": "Başlangıç kontrolünde firmanın kullanılabilir işaretli ekipmanlarından kalibrasyon bitişi geçmiş olan varsa eksik ön koşul sayılır; 'Başlanabilir' verilemez, ekipman kullanım dışı işaretlenir ya da 'Koşullu Başlanabilir' sapma gerekçesiyle seçilir.",
+    "kaynak": "YG-2560"
+   },
+   {
+    "rol": "Saha Koordinatörü",
+    "durum": "Kalite planındaki laminasyon kat sayısı ile iş emrindeki sayı birbirini tutmuyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Daha fazla katı seçerim; fazlası zarar vermez."
+     },
+     {
+      "metin": "Firma yetkilisinin dediği sayıyla devam ettiririm."
+     },
+     {
+      "metin": "İş emrini kendim düzeltirim."
+     },
+     {
+      "metin": "Varsayım üretmeden konuyu Teknik Uzmana yükseltirim; yöntem, kapsam veya kabul konusu ise Teknik Müdüre eskale ederim.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "İş emrinde eksik veya çelişkili bilgi görüldüğünde varsayım üretilmeden konu Teknik Uzmana yükseltilir; yöntem, kapsam veya kabul konusu Teknik Müdüre eskale edilir.",
+    "kaynak": "Saha Koordinatörü görev tanımı, Olay bazlı"
+   }
+  ],
+  "aktif": false,
+  "arsiv": {
+   "tarih": "2027-01-02",
+   "yerine": "EGT-TK-45-R2",
+   "gerekce": "ÖNK-1 (CEO 02.01.2027): firma on ön koşul kutusunu tek tek işaretlemez; tek \"Tüm ön koşullar sağlandı\" kutusu, sağlanmayan varsa yalnız o madde işaretlenir."
+  }
+ },
+ {
+  "kod": "EGT-TK-45-R2",
+  "ad": "Onarım Alanı Teslimi ve Başlangıç Kontrolü",
+  "ozet": "Firma kabulündeki işe başlama ön koşullarını, eksik ön koşulda başlangıç kontrolünü ve karar seçeneklerini, yalnız gerekli olması durumunda yapılan başlangıç toplantısını ve iş emri belirsizliğinde yükseltmeyi uygular.",
+  "sira": 195,
+  "sure_dk": 15,
+  "dosya": {
+   "no": "EGT-1205",
+   "yat": "Eğitim Yatı Defne",
+   "olay": "Kompozit güverte onarımı başlangıcı"
+  },
+  "adimlar": [
+   {
+    "rol": "Saha Koordinatörü",
+    "durum": "EGT-1205'te firma onarım iş emrini kabul ederken \"Absorban ve Bariyer Mevcut\" ön koşulunu sağlanmayan olarak işaretledi; iş emri \"Başlangıç Kontrolünde\" kaldı.",
+    "soru": "Ne olur ve ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "İş kendiliğinden başlar; bir şey yapmam."
+     },
+     {
+      "metin": "Başlangıç toplantısı yapılmadan iş başlamaz; toplantıyı beklerim."
+     },
+     {
+      "metin": "Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer; sahada eksiği kontrol eder, Başlangıç Kontrolü'nü işlem anında kaydederim. Kontrolü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapabilir.",
+      "dogru": true
+     },
+     {
+      "metin": "Firmanın işaretini kendim değiştiririm."
+     }
+    ],
+    "aciklama": "Firma kabulde tek kutuyla tüm ön koşulların sağlandığını bildirir ve iş kendiliğinden başlar. Sağlanmayan varsa firma yalnız o maddeyi işaretler; iş Başlangıç Kontrolünde kalır ve Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer; kontrolü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapar. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır ve işe başlamayı engellemez.",
     "kaynak": "Saha Koordinatörü görev tanımı, Olay bazlı (Ek II §1.8, §5.3)"
    },
    {
