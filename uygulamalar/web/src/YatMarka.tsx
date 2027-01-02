@@ -44,6 +44,8 @@ export function MarkaAra({ id, deger, degis, sec, sabitler }: { id: string; dege
 
 export type MarkaGirdisi = { markaModelId?: string; markaDiger?: string; modelDiger?: string };
 export const MARKA_YARDIM = "Marka listede yoksa en alttaki 'Diğer' seçeneğiyle adını yazınız; hiç bilinmiyorsa en üstteki 'Bilinmiyor' seçeneğini seçiniz, Dosya sayfasından sonra tamamlanır.";
+/** YTB-3 (CEO 02.01.2027): hasar onarımında marka-model ve tahrik dosya açılmadan girilir; "Bilinmiyor" ile açılmaz. */
+export const MARKA_YARDIM_HASAR = "Hasar onarımında marka, model ve tahrik teklif için gereklidir; dosyayı açmadan giriniz. Marka listede yoksa en alttaki 'Diğer' seçeneğiyle marka ve model adını yazınız. Bilgiyi ruhsattan ya da kaptan veya yat sahibinden öğrenebilirsiniz.";
 export type KayitliMarka = { marka?: string | null; model?: string | null };
 
 /** MRK-3: kayıtlı marka ve model etikete gömülmez; alanın üstünde ayrı bilgi satırı. */
@@ -85,11 +87,12 @@ export function secimGirdisi(s: Secim): MarkaGirdisi {
  * Elle girilen değer Operasyon Müdürü onayıyla seçim listesine "Doğrulandı" olarak girer.
  * MRK-2: Marka, Model (ve verilirse Yat Tipi) aynı ızgarada eşit sütunlar; elle giriş kutuları kendi sütununun altında; telefonda tek sütun.
  */
-export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu, markaMetni, markaMetniDegis, etiketOnek = '', modelSecildi, ilkMarkaMetni }: {
+export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu, markaMetni, markaMetniDegis, etiketOnek = '', modelSecildi, ilkMarkaMetni, zorunlu = false }: {
   id: string; deger: MarkaGirdisi; degis: (g: MarkaGirdisi) => void; mevcut?: KayitliMarka; /** YTD-1: aynı satırın üçüncü alanı (ör. Yat Tipi); verilirse satır üç sütunlu. */ ucuncu?: ReactNode;
   /** Taslakta saklanan marka metni (yeni ihbar); verilmezse bileşen kendisi tutar. */ markaMetni?: string; markaMetniDegis?: (m: string) => void;
   /** Etiket öneki (yeni ihbar formunda "3. "). */ etiketOnek?: string; /** Seçilen katalog modeli (boy ve gövde notu için). */ modelSecildi?: (m: Model | undefined) => void;
   /** U2-009 (K37): kayıtlı seçimin marka adı; kayıtlı marka ve model alanlarda dolu gelir. */ ilkMarkaMetni?: string;
+  /** YTB-3 (CEO 02.01.2027): hasar onarımında açılış formunda marka-model zorunludur; etikette kırmızı yıldız. */ zorunlu?: boolean;
 }) {
   const [ilk] = useState(() => baslangic(deger, markaMetni ?? ilkMarkaMetni ?? ''));
   const [icMetin, setIcMetin] = useState(ilk.metin); const metin = markaMetni ?? icMetin;
@@ -117,7 +120,7 @@ export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu, markaMetni, 
   return <div className="marka-model">
     <KayitliMarkaSatiri k={mevcut} />
     <div className={ucuncu ? 'form-uc mm-izgara' : 'mm-iki mm-izgara'}>
-      <div className="mm-h-marka"><label htmlFor={`${id}-m`}>{etiketOnek}Marka</label><MarkaAra id={`${id}-m`} deger={metin} sabitler sec={markaSec} degis={markaYaz} /></div>
+      <div className="mm-h-marka"><label htmlFor={`${id}-m`}>{etiketOnek}Marka{zorunlu && <span className="zorunlu-yildiz" aria-hidden="true"> *</span>}</label><MarkaAra id={`${id}-m`} deger={metin} sabitler sec={markaSec} degis={markaYaz} /></div>
       {kip === 'diger' && <div className="mm-h-dm"><label htmlFor={`${id}-dm`}>Marka (Listede Olmayan)<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><input id={`${id}-dm`} required value={dMarka} placeholder="Markayı yazınız" onChange={(e) => { setDMarka(e.target.value); yay({ ...durum, dMarka: e.target.value }); }} /></div>}
       <div className="mm-h-model"><label htmlFor={`${id}-o`}>Model</label><select id={`${id}-o`} value={model} disabled={kip === '' || kip === 'bilinmiyor'} onChange={(e) => { setModel(e.target.value); setDModel(''); yay({ ...durum, model: e.target.value, dModel: '' }); }}>
         {kip === '' ? <option value="">Önce markayı seçiniz</option> : kip === 'bilinmiyor' ? <option value={MODEL_BILINMIYOR}>{BILINMIYOR}</option> : <>

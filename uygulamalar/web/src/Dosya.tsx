@@ -10,7 +10,7 @@ import { hedefeGit } from './TakilanAdim';
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
-import { MARKA_YARDIM, MarkaModelAlani, markaHazir, type MarkaGirdisi, type Model } from './YatMarka';
+import { MARKA_YARDIM, MARKA_YARDIM_HASAR, MarkaModelAlani, markaHazir, type MarkaGirdisi, type Model } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { tahrikGoster } from './tahrik';
 import { DurumSatiri } from './DurumSatiri';
@@ -461,6 +461,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
   const ydGoster = ekipAlani && hizmet === 'Hasar onarımı' && Boolean(ben) && ekipF.sec['Operasyon Müdürü'] === ben; const ydZorunlu = ydGoster && karar === 'Kabul' && !acilGecici; const ydGirildi = ydGoster && (ydZorunlu || Boolean(ekipF.yd.trim() || ekipF.ydd.trim())); // K32 (demo yürüyüşü): yat değeri olmadan keşif iş emri çıkmaz ve teklif gitmez; açılışta bir kez istenir
   const kesifGoster = ekipAlani && t.oncelik !== 'Kritik';
   // Eksikler düğmenin üstünde adlarıyla yazılır; sunucu aynı kuralları ayrıca denetler.
+  const ytb3 = hizmet === 'Hasar onarımı' && !['Kritik', 'Yüksek'].includes(t.oncelik); // YTB-3: yıldız, not ve eksik listesi aynı koşula bağlı
   const eksikler = [
     acar && benzer.length > 0 && !mkr && 'Mükerrerlik kararı', acar && mkr === 'Ayrı olay (gerekçeli)' && !ayrim.trim() && 'Ayrı olay gerekçesi',
     acar && !yetkiTamam && !acilGecici && (karar === 'Kabul' || t.ihbar_yetki_durumu === 'Bilgi Amaçlı') && !dayanak.trim() && 'Doğrulamanın dayanağı',
@@ -474,7 +475,9 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     acar && yatEksikVar && yatEksik.tahrik && tahrikBos && 'Diğer tahrik türü',
     // K35-Y1: Normal ve Planlı öncelikte boy ve gövde boşken dosya açılırsa Teknik Uzman atanmaz, keşif çıkmaz ve Teknik Müdüre fazladan tur düşer; bu yüzden ekip seçilirken ikisi de istenir (boy modelden gelir).
     ekipSecili && !['Kritik', 'Yüksek'].includes(t.oncelik) && yatEksik.boy && !yt.boy.trim() && 'Boy (m)', ekipSecili && !['Kritik', 'Yüksek'].includes(t.oncelik) && yatEksik.govde && !yt.govde && 'Gövde malzemesi',
-    // YTB-2 (CEO 30.12.2026; K38): marka-model ve tahrik açılış formunda sorulur ama zorunlu değildir (bilinmiyorsa boş kalabilir); K37'nin U2-009 zorunluluğu CEO onayı olmadığı için geri alındı (öneri YTB-3).
+    // YTB-3 (CEO 02.01.2027, karar 118; K38-5 geri alındı): hasar onarımında açılış formunda marka-model ve tahrik zorunludur (teklif kapısı bunları bekler, dosya.ts yatEksikleri).
+    // YTB-2'deki "bilinmiyorsa boş kalabilir" kuralı yalnız hasar onarımı için daraltıldı; diğer hizmet türlerinde aynen sürer. Kritik ve Yüksek öncelikte (acil) beklenmez.
+    acar && ytb3 && yatEksik.marka && !markaHazir(ym) && 'Marka ve model', acar && ytb3 && yatEksik.tahrik && !yt.tahrik.trim() && 'Tahrik',
     ...(ekipSecili ? ekipRolleri.filter((r) => !ekipF.sec[r]).map((r) => `Dosya ekibi: ${r}`) : []), ydGirildi && !(sayiOku(ekipF.yd) > 0) && 'Yat değeri (EUR)', ydGirildi && sayiOku(ekipF.yd) > YAT_DEGERI_UST && 'Yat değeri (en çok 1.000.000.000,00 EUR)' /* U2-023 (K37): sunucu sınırı (yat_degeri.ts) alan yanında; ek teyit yok */, ydGirildi && !ekipF.ydd.trim() && 'Yat değerinin dayanağı',
     !ozet.trim() && 'Açılış özeti',
   ].filter(Boolean) as string[];
@@ -549,15 +552,15 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
           <div className="iki-tarih"><div><label htmlFor="a-ea">Sigorta Eksperi Ad Soyad <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-ea" value={eks.ad} onChange={(e) => setEks({ ...eks, ad: e.target.value })} /></div><div><label htmlFor="a-ee">Sigorta Eksperi E-posta <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-ee" type="email" value={eks.eposta} onChange={(e) => setEks({ ...eks, eposta: e.target.value })} /></div></div>
           <Aciklama>E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.</Aciklama>
         </fieldset>}
-        {acar && yatEksikVar && <fieldset className="form-kutu eksik-yat" id="a-yat"><legend className="fk-baslik">Eksik Yat Bilgileri <SoruIpucu metin={MARKA_YARDIM} etiket="Eksik Yat Bilgileri" /></legend><ZorunluNotu metin="* Teknik Uzman ataması için gerekli." />
+        {acar && yatEksikVar && <fieldset className="form-kutu eksik-yat" id="a-yat"><legend className="fk-baslik">Eksik Yat Bilgileri <SoruIpucu metin={ytb3 ? MARKA_YARDIM_HASAR : MARKA_YARDIM} etiket="Eksik Yat Bilgileri" /></legend><ZorunluNotu metin={ytb3 ? '* Teknik Uzman ataması ve teklif için gerekli.' : '* Teknik Uzman ataması için gerekli.'} />
           {/* YTB-2 (CEO 30.12.2026): Teknik Uzman ataması yalnız boy ve gövdeyi bekler (EkipToplu: "Boy ve Gövde Malzemesini Tamamla"); diğerleri bilinmiyorsa boş kalır. */}
-          {(yatEksik.boy || yatEksik.govde) && <DurumSatiri tur="dikkat" bas="Boy ve gövde malzemesi gerekli">Girilmeden Teknik Uzman atanamaz. Diğerleri bilinmiyorsa boş bırakılabilir.</DurumSatiri>}
+          {(yatEksik.boy || yatEksik.govde) && <DurumSatiri tur="dikkat" bas="Boy ve gövde malzemesi gerekli">Girilmeden Teknik Uzman atanamaz.{ytb3 ? ' Marka ve tahrik de teklif için gereklidir; şimdi girerseniz sonradan ek iş çıkmaz.' : ' Diğerleri bilinmiyorsa boş bırakılabilir.'}</DurumSatiri>}
           {/* K32 (demo yürüyüşü): katalog modeli seçilince kataloğun boyu ve gövdesi boş alanlara gelir (kullanıcı değiştirebilir). */}
-          {yatEksik.marka && <MarkaModelAlani id="a-mm" deger={ym} degis={setYm} modelSecildi={(m) => { if (m) setYt((y) => ({ ...y, boy: y.boy || (m.boy_m != null ? String(m.boy_m).replace('.', ',') : ''), govde: y.govde || (['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].includes(m.govde_malzemesi ?? '') ? m.govde_malzemesi! : '') })); }} />}
+          {yatEksik.marka && <MarkaModelAlani id="a-mm" zorunlu={ytb3} deger={ym} degis={setYm} modelSecildi={(m) => { if (m) setYt((y) => ({ ...y, boy: y.boy || (m.boy_m != null ? String(m.boy_m).replace('.', ',') : ''), govde: y.govde || (['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].includes(m.govde_malzemesi ?? '') ? m.govde_malzemesi! : '') })); }} />}
           {(yatEksik.boy || yatEksik.govde || yatEksik.tahrik) && <div className="form-uc">
             {yatEksik.boy && <div><label htmlFor="a-yb">Boy (m)<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><input id="a-yb" inputMode="decimal" value={yt.boy} onChange={(e) => setYt({ ...yt, boy: e.target.value })} /></div>}
             {yatEksik.govde && <div><label htmlFor="a-yg">Gövde<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><select id="a-yg" value={yt.govde} onChange={(e) => setYt({ ...yt, govde: e.target.value })}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div>}
-            {yatEksik.tahrik && <div><label htmlFor="a-yt">Tahrik</label><TahrikSecimi id="a-yt" deger={yt.tahrik} degis={(x) => setYt({ ...yt, tahrik: x })} digerBos={setTahrikBos} /></div>}
+            {yatEksik.tahrik && <div><label htmlFor="a-yt">Tahrik{ytb3 && <span className="zorunlu-yildiz" aria-hidden="true"> *</span>}</label><TahrikSecimi id="a-yt" deger={yt.tahrik} degis={(x) => setYt({ ...yt, tahrik: x })} digerBos={setTahrikBos} /></div>}
           </div>}
           {(yatEksik.boy || yatEksik.govde) && <div className="yt-kaynak"><label htmlFor="a-yk">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="a-yk" value={yt.kaynak.startsWith('Diğer') ? 'Diğer' : yt.kaynak} onChange={(e) => setYt({ ...yt, kaynak: e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value })}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>{yt.kaynak.startsWith('Diğer') && <><label htmlFor="a-ykd">Diğer Kaynak</label><input id="a-ykd" required placeholder="Bilginin kaynağını yazınız" value={yt.kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setYt({ ...yt, kaynak: `Diğer: ${e.target.value}` })} /></>}</div>}
         </fieldset>}
