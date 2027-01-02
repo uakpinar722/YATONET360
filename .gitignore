@@ -30,3 +30,7 @@ uygulamalar/web/*.png
 mobil/android/
 mobil/ios/
 __pycache__/
+
+# ALTIN YOL tarayıcı regresyon takımı: çalışma klasörü ve sonuçlar
+altin-yol/.calisma/
+test-sonuc/

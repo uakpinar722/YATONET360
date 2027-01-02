@@ -10,6 +10,7 @@
     "web": "npm run gelistir -w uygulamalar/web",
     "test": "npm test -w uygulamalar/api",
     "denetle": "npm run denetle -w uygulamalar/api && npm run denetle -w uygulamalar/web",
-    "lisanslar": "node araclar/lisanslar.mjs"
+    "lisanslar": "node araclar/lisanslar.mjs",
+    "altin-yol": "node altin-yol/calistir.mjs"
   }
 }
