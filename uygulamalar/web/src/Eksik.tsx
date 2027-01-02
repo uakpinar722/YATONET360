@@ -26,7 +26,6 @@ export const uslupBelirle = (grup: string | undefined): Uslup => (!grup || grup 
  */
 const KAP = 'form, fieldset, .form-kutu, details, .blok, .ozet, section';
 const kabi = (c: HTMLElement | null) => (c?.parentElement?.closest<HTMLElement>(KAP) ?? c?.parentElement ?? null);
-const kapDolu = (k: HTMLElement) => [...k.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file])')].some((x) => x.value.trim() !== '');
 /** Satırın bağlı olduğu düğme: kapta satırdan sonra gelen ilk düğme (eksik satırının kendi düğmesi hariç); yoksa kaptaki son düğme. */
 const bagliDugme = (c: HTMLElement | null): HTMLButtonElement | null => {
   const k = kabi(c); if (!c || !k) return null;
@@ -49,14 +48,16 @@ export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, ci
   const [deneme, setDeneme] = useState(false); // gönderim denemesi (bağlı düğmeye basıldı ya da form gönderildi): yalnız o zaman sarı satır
   const [kayitSonrasi, setKayitSonrasi] = useState(false); // K35-Y3: başarılı kayıttan sonra boşalan form susar; bu forma yazılınca kalkar
   const [dokunuldu, setDokunuldu] = useState(false); const [dugmeKapali, setDugmeKapali] = useState(false); const [odak, setOdak] = useState('');
-  useEffect(() => { const k = kabi(capa.current); if (k && kapDolu(k)) setDokunuldu(true); }, []);
+  // İç kullanıcıda not yalnız kişi bu forma odaklanınca ya da yazınca görünür (önceden dolu gelen alanlar formu kullanılmış saymaz; ilgisiz yan form sessiz kalır).
   useEffect(() => { setDugmeKapali(Boolean(bagliDugme(capa.current)?.disabled)); }); // her çizimde: düğmenin kapalı olup olmadığı (değişmezse yeniden çizim olmaz)
   useEffect(() => {
     const icinde = (e: Event) => { const k = kabi(capa.current); return Boolean(k && e.target instanceof Node && k.contains(e.target)); };
     const tik = (e: Event) => { const d = bagliDugme(capa.current); if (d && e.target instanceof Node && d.contains(e.target)) { setDeneme(true); setKayitSonrasi(false); } };
     const gonder = (e: Event) => { if (icinde(e)) { setDeneme(true); setKayitSonrasi(false); } };
-    const girdi = (e: Event) => { if (!icinde(e)) return; if (KULLANICI_USLUBU.tur === 'musteri' && e.target instanceof HTMLSelectElement) return; /* U2-034 */ sonGirdi.current = Date.now(); setKayitSonrasi(false); setDokunuldu(true); };
-    const odakGir = (e: Event) => { if (icinde(e) && e.target instanceof Element) { setDokunuldu(true); setOdak(alanEtiketi(e.target)); } };
+    // Alanın formu: alandan sonra gelen ilk eksik satırı bu satırsa alan bu forma aittir (aynı kaptaki başka form, ör. Hukuk Kararı Önerisi, bu satırı açmaz).
+    const buForm = (e: Event) => { if (!icinde(e) || !(e.target instanceof Node)) return false; const k = kabi(capa.current); if (!k) return true; const t = e.target; const sonra = [...k.querySelectorAll('.eksik-capa')].find((c) => Boolean(t.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)); return sonra === capa.current; };
+    const girdi = (e: Event) => { if (!buForm(e)) return; if (KULLANICI_USLUBU.tur === 'musteri' && e.target instanceof HTMLSelectElement) return; /* U2-034 */ sonGirdi.current = Date.now(); setKayitSonrasi(false); setDokunuldu(true); };
+    const odakGir = (e: Event) => { if (buForm(e) && e.target instanceof Element) { setDokunuldu(true); setOdak(alanEtiketi(e.target)); } };
     const odakCik = (e: Event) => { if (icinde(e)) setOdak(''); };
     document.addEventListener('click', tik, true); document.addEventListener('submit', gonder, true); document.addEventListener('input', girdi, true); document.addEventListener('change', girdi, true);
     document.addEventListener('focusin', odakGir, true); document.addEventListener('focusout', odakCik, true);
