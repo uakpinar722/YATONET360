@@ -93,7 +93,7 @@ function KartelaBenzeri({ isEmri, metin, gec }: { isEmri: string; metin: string;
  * kalemler gelir, firma yalnız birim fiyat yazar (fiyat aralığı ve üst sınır uyarısı burada). Tek düğmeyle ikisi birlikte gönderilir; keşif iş emri Teknik Müdürün paket onayıyla tamamlanır (KOD-2, SDL-K11).
  * eski: paketten önce eski düzenle gönderilmiş raporda gösterilecek eski ekran. adimBildir: iş emri adım listesine hangi adımda olunduğunu bildirir.
  */
-export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isEmri: string; yap: Yap; eski: ReactNode; /** OND-10 B */ dosya?: string; adimBildir?: (a: 'rapor' | 'fiyat' | 'gonderildi' | 'eski') => void }) {
+export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir, kesifsiz = false }: { isEmri: string; yap: Yap; eski: ReactNode; /** OND-10 B */ dosya?: string; /** U5 (K40): keşifsiz izinli iş emri */ kesifsiz?: boolean; adimBildir?: (a: 'rapor' | 'fiyat' | 'gonderildi' | 'eski') => void }) {
   const TK = `kesif:${isEmri}`;
   const [adim, setAdim] = useTaslakDurum<'rapor' | 'fiyat'>(TK, 'adim', 'rapor');
   const [v, setV] = useState<FirmaPaket | null>(null);
@@ -185,7 +185,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
 
   return <Blok baslik="Teknik Rapor ve Fiyat Teklifi">
     <TaslakNotu onek={TK} />{/* DMO-6 */}
-    <div className="not">{fiyatta ? 'Rapordaki kalemler öneri olarak geldi. Her satırda Kalem Türünü seçiniz; malzeme, nakliye ve masrafı Kalem Ekle ile ekleyiniz. Rapor ve teklif tek düğmeyle birlikte gönderilir.' : 'Keşif bulgularınızı yazın, yapılacak işleri kartelada arayıp miktarını girin; ardından Fiyat Teklifine Geç deyin.'}</div>
+    <div className="not">{fiyatta ? 'Rapordaki kalemler öneri olarak geldi. Her satırda Kalem Türünü seçiniz; malzeme, nakliye ve masrafı Kalem Ekle ile ekleyiniz. Rapor ve teklif tek düğmeyle birlikte gönderilir.' : kesifsiz ? 'Bu iş emrinde keşif yapılmaz; hasarla ilgili bildiğiniz bulguları yazınız, yapılacak işleri kartelada arayıp miktarını giriniz; ardından Fiyat Teklifine Geç deyiniz.' /* U5 (K40): keşifsiz iş emrinde keşif dili yok */ : 'Keşif bulgularınızı yazınız, yapılacak işleri kartelada arayıp miktarını giriniz; ardından Fiyat Teklifine Geç deyiniz.'}</div>
     {v.sonZaman && <Aciklama>{`Son Zaman: ${ay(tarihSaat(v.sonZaman))}`}</Aciklama>}
     {v.durum === 'İade Edildi' && <DurumSatiri tur="dikkat" bas={(v.iadeGerekcesi ?? '').startsWith('LGM revize teklif istedi') ? 'LGM revize teklif istedi' : 'LGM düzeltme istedi'}>{`${(v.iadeGerekcesi ?? '').replace(/^LGM revize teklif istedi:?\s*/, '').replace(/[.\s]+$/, '')}. Düzeltip yeniden göndermenizi rica ederiz.`}</DurumSatiri>}{/* K35 (U1-037): belirgin kutu, tek nokta */}
     <div className="alan-baslik">{fiyatta ? '1. Teknik Rapor ✓ · 2. Fiyat Teklifi' : '1. Teknik Rapor · 2. Fiyat Teklifi'}</div>

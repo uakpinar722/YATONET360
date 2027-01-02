@@ -981,7 +981,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     ].filter(Boolean);
     const rapor = [
       // F2a, DMO-12 A: Teknik Rapor ve Fiyat Teklifi iki adımda, tek gönderimle; paketten önce eski düzenle gönderilmiş raporda eski iki kutu sürer.
-      t === 'KN' && (!yanitta || kesifsiz) && <KesifPaketiFirma key="kp" isEmri={acik.kimlik} dosya={acik.dosya} adimBildir={setKpAdim} yap={yap} eski={<><FirmaRapor isEmri={acik.kimlik} yap={yap} /><FirmaFiyat dosya={acik.dosya} yap={yap} /></>} />,
+      t === 'KN' && (!yanitta || kesifsiz) && <KesifPaketiFirma key="kp" isEmri={acik.kimlik} dosya={acik.dosya} kesifsiz={Boolean(acik.kesifsizIzin)} adimBildir={setKpAdim} yap={yap} eski={<><FirmaRapor isEmri={acik.kimlik} yap={yap} /><FirmaFiyat dosya={acik.dosya} yap={yap} /></>} />,
       t === 'AC' && ['Aktif', 'Tamamlandı', 'Kapalı'].includes(s) && <AcilSonucFirma key="as" isEmri={acik.kimlik} yap={yap} />,
     ].filter(Boolean);
     const hd = acik.hakedisDurumu ?? null; // HKD-1
