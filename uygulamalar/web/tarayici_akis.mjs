@@ -474,22 +474,14 @@ try {
   await dosyaAc(pTs, d.dosyaNo); await tikla(pTs, 'Ödeme Talimatı');
   await kartKarar(E, 'mfm', h.hakedis_no, 'Onaya Gönder');
   kontrol('Ticari Sorumlu ödeme talimatını ekrandan hazırlar', (await sup.query(`SELECT count(*)::int n FROM odeme_talimati t JOIN hakedis h ON h.kimlik = t.hakedis_ref WHERE h.is_emri_ref = $1`, [ie.kimlik])).rows[0].n === 1);
-  // Ödeme Listesi (YG-830): plan tarihi geçmiş talimat listeye alınır, liste iki kademe onaylanır, ödeme kaydı ekranda açılır.
+  // K37 (U2 denetimi): güncel akış. Ödeme listesi ve liste onayı yoktur (Listeye Al / Ödeme Listesi Oluştur kalktı). Talimat onaylanınca (eşik üstünde Ticari İşler Direktörü)
+  // "Firma Ödemesi" kartı, talimatı hazırlayan ve teknik kabulü veren dışındaki Muhasebe ve Finans Uzmanına düşer; ödeme plan tarihinde referansla Ödendi olarak kaydedilir.
   await kartKarar(E, 'tid', h.hakedis_no, 'Onayla');
   await sup.query(`UPDATE tahsilat SET tarih = current_date - 50 WHERE dosya_ref = $1`, [d.kimlik]);
   await dosyaAc(pTs, d.dosyaNo);
   kontrol('Ticari Sorumlu dosyada mahsup ve malzeme avansı formunu görür', await pTs.getByRole('button', { name: 'Mahsup Öner' }).waitFor({ timeout: 8000 }).then(() => true, () => false));
-  await pTs.getByRole('button', { name: 'Tedarikçi Ödemeleri' }).click();
-  const satirOd = pTs.locator('.soru', { hasText: h.hakedis_no });
-  await satirOd.getByLabel('Listeye Al', { exact: true }).check();
-  await tikla(pTs, 'Ödeme Listesi Oluştur');
-  await tasmaYok(pTs, 'odeme_listesi');
-  const lst = (await sup.query(`SELECT l.liste_no, l.kimlik FROM odeme_listesi l JOIN odeme_talimati t ON t.odeme_listesi_ref = l.kimlik JOIN hakedis h ON h.kimlik = t.hakedis_ref WHERE h.is_emri_ref = $1`, [ie.kimlik])).rows[0];
-  kontrol('Ticari Sorumlu onaylı talimatı ödeme listesine alır', Boolean(lst));
-  await kartKarar(E, 'mfy', lst.liste_no, 'Onaya Gönder'); await kartKarar(E, 'tid', lst.liste_no, 'Onayla');
-  await pTs.reload(); await pTs.getByRole('button', { name: 'Tedarikçi Ödemeleri' }).click();
-  await pTs.getByText(`${lst.liste_no}: Onaylandı`).waitFor();
-  kontrol('liste onaylanınca banka referansı alanı açılır', await pTs.locator('.soru', { hasText: h.hakedis_no }).getByLabel('Banka İşlem Referansı', { exact: true }).isVisible());
+  const foK = (await sup.query(`SELECT k.durum FROM is_karti k JOIN odeme_talimati t ON t.kimlik::text = k.nesne_kimligi JOIN hakedis h ON h.kimlik = t.hakedis_ref WHERE k.tur = 'Firma Ödemesi' AND h.is_emri_ref = $1 ORDER BY k.olusturma_zamani DESC LIMIT 1`, [ie.kimlik])).rows[0];
+  kontrol('talimat onaylanınca Firma Ödemesi kartı açılır; ödeme listesi oluşmaz', foK?.durum === 'Bekliyor' && !(await sup.query(`SELECT 1 FROM odeme_talimati t JOIN hakedis h ON h.kimlik = t.hakedis_ref WHERE h.is_emri_ref = $1 AND t.odeme_listesi_ref IS NOT NULL`, [ie.kimlik])).rowCount);
 
   // Teslim
   await sup.query(`UPDATE dosya SET asama = 'Teslim' WHERE kimlik = $1`, [d.kimlik]);

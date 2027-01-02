@@ -30,10 +30,14 @@ const adimGoster = (s: Senaryo, n: number) => { const a = s.adimlar[n]; return a
  */
 export async function rolZorunluSenaryolari(db: Db, roller: string[]): Promise<{ kod: string; ad: string; sure_dk: number; roller: string[] }[]> {
   if (!roller.length) return [];
+  // U2-042 (K37): senaryo dosya bilgisinde zorunluRoller verilmişse ana roller bunlardır (ör. EGT-HSR-02 altı LGM adımı: Operasyon Müdürü, Dosya Sorumlusu, Teknik Müdür,
+  // Teknik Uzman, Muhasebe ve Finans Uzmanı); sıra 0 olduğundan listede en öndedir.
   return (await db.query(`WITH c AS (SELECT s.kod, a->>'rol' rol, count(*) n FROM egitim_senaryosu s, jsonb_array_elements(s.adimlar) a WHERE s.aktif GROUP BY 1, 2),
-      m AS (SELECT kod, max(n) mx FROM c GROUP BY kod)
-    SELECT s.kod, s.ad, s.sure_dk, array_agg(c.rol ORDER BY c.rol) roller FROM c JOIN m USING (kod) JOIN egitim_senaryosu s ON s.kod = c.kod
-    WHERE c.n = m.mx AND c.rol = ANY($1::text[]) GROUP BY s.kod, s.ad, s.sure_dk, s.sira ORDER BY s.sira`, [roller])).rows;
+      m AS (SELECT kod, max(n) mx FROM c GROUP BY kod),
+      z AS (SELECT s.kod, r rol FROM egitim_senaryosu s, jsonb_array_elements_text(CASE WHEN jsonb_typeof(s.dosya->'zorunluRoller') = 'array' THEN s.dosya->'zorunluRoller' ELSE '[]'::jsonb END) r WHERE s.aktif),
+      x AS (SELECT c.kod, c.rol FROM c JOIN m USING (kod) WHERE c.n = m.mx AND NOT EXISTS (SELECT 1 FROM z WHERE z.kod = c.kod) UNION SELECT kod, rol FROM z)
+    SELECT s.kod, s.ad, s.sure_dk, array_agg(x.rol ORDER BY x.rol) roller FROM x JOIN egitim_senaryosu s ON s.kod = x.kod
+    WHERE x.rol = ANY($1::text[]) GROUP BY s.kod, s.ad, s.sure_dk, s.sira ORDER BY s.sira`, [roller])).rows;
 }
 const etkinRoller = async (db: Db, kullanici: string) => (await db.query(`SELECT DISTINCT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows.map((x) => x.rol_adi as string);
 

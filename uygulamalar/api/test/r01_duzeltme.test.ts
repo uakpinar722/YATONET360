@@ -250,9 +250,9 @@ describe('DNT-15: ders ve senaryolarda kendine dönen geri dönüş, yer tutucu 
     expect(bulgu).toEqual([]);
   });
   it('rol oryantasyon dersindeki senaryo listesi ve sayıları senaryo dosyasındaki adım rolleriyle aynıdır (SIM-K1)', () => {
-    type Senaryo = { kod: string; ad: string; sira: number; aktif?: boolean; adimlar: { rol: string }[] };
+    type Senaryo = { kod: string; ad: string; sira: number; aktif?: boolean; adimlar: { rol: string }[]; dosya?: { zorunluRoller?: string[] } };
     const sen = (JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'egitim_senaryolari.json'), 'utf8')) as Senaryo[]).filter((s) => s.aktif !== false);
-    const ana = (s: Senaryo) => { const n: Record<string, number> = {}; for (const a of s.adimlar) n[a.rol] = (n[a.rol] ?? 0) + 1; const m = Math.max(...Object.values(n)); return Object.keys(n).filter((r) => n[r] === m); };
+    const ana = (s: Senaryo) => { if (Array.isArray(s.dosya?.zorunluRoller)) return s.dosya!.zorunluRoller!; /* U2-042 (K37): egitim.ts rolZorunluSenaryolari ile aynı */ const n: Record<string, number> = {}; for (const a of s.adimlar) n[a.rol] = (n[a.rol] ?? 0) + 1; const m = Math.max(...Object.values(n)); return Object.keys(n).filter((r) => n[r] === m); };
     for (const d of DERSLER().filter((x) => x.aktif !== false && x.tur === 'Oryantasyon')) {
       const rol = d.roller[0]!; const kat = sen.filter((s) => s.adimlar.some((a) => a.rol === rol)).sort((a, b) => a.sira - b.sira);
       const zor = new Set(kat.filter((s) => ana(s).includes(rol)).map((s) => s.kod));

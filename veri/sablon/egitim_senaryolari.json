@@ -6377,7 +6377,7 @@
   "arsiv": {
    "durum": "Arşiv",
    "tarih": "2027-01-02",
-   "yerine": "EGT-HSR-01",
+   "yerine": "EGT-HSR-02",
    "gerekce": "ZK-1: zorluk katsayısını program kendiliğinden yazar; Teknik Müdürün elle belirleme akışı kalktı."
   }
  },
@@ -6513,7 +6513,7 @@
   "arsiv": {
    "durum": "Arşiv",
    "tarih": "2027-01-02",
-   "yerine": "EGT-HSR-01",
+   "yerine": "EGT-HSR-02",
    "gerekce": "SDL-K11: keşif paketinde ortak onay kalktı; yalnız Teknik Müdür onaylar."
   }
  },
@@ -8840,7 +8840,7 @@
   "arsiv": {
    "durum": "Arşiv",
    "tarih": "2027-01-02",
-   "yerine": "EGT-HSR-01",
+   "yerine": "EGT-HSR-02",
    "gerekce": "SDL-K11: keşif paketinde ortak onay kalktı; gecikme ve iade Teknik Müdür onayı içinde yürür."
   }
  },
@@ -38622,6 +38622,143 @@
     "aciklama": "Veri ihlali şüphesi derhâl, en geç 1 saat içinde Veri İhlali ve Bilgi Güvenliği Olayı ile Bilgi İşlem Uzmanına ve Hukuk, Risk ve Uyum Direktörüne bildirilir; kurumsal cihaz kaybı veya çalınması da veri ihlali olarak bildirilir.",
     "kaynak": "Kalite Uzmanı görev tanımı, Olay bazlı; YG-1201"
    }
+  ],
+  "aktif": false,
+  "arsiv": {
+   "tarih": "2027-01-02",
+   "yerine": "EGT-KL-10-R2",
+   "gerekce": "K37: masraf fişinin belge kontrolünü Muhasebe ve Finans Uzmanı yapar (uzmanın kendi fişinde Ticari İşler Direktörü); senaryo belge kontrolünü Ticari İşler Direktörüne veriyordu."
+  }
+ },
+ {
+  "kod": "EGT-KL-10-R2",
+  "ad": "Kalite Ekibinde İzin, Masraf ve Cihaz Kaybı",
+  "ozet": "Bağlı personelin izin ve masraf kararlarını, ikiz görevli Risk Uzmanının karar yolunu, karne itirazını ve cihaz kaybında veri ihlali bildirimini uygular.",
+  "sira": 415,
+  "sure_dk": 15,
+  "dosya": {
+   "no": "EGT-7196",
+   "yat": "Eğitim Yatı Kasımpatı",
+   "olay": "Kalite ekibinin yaz dönemi planlaması"
+  },
+  "adimlar": [
+   {
+    "rol": "Kalite Uzmanı",
+    "durum": "İSG görevini ikiz görev olarak taşıyan bir personelin izin talebinin Kalite birimine gelmesini bekliyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Talebi kendi ekranıma yönlendirtip karar veririm."
+     },
+     {
+      "metin": "Talebi asıl rol amiriyle birlikte ortak onaylarım."
+     },
+     {
+      "metin": "İzin talebini İSG görevi nedeniyle reddederim."
+     },
+     {
+      "metin": "İkiz görevlinin izin, masraf ve deneme süresi kararlarının asıl rolünün amirine gittiğini; kalite biriminin yalnız İSG görevine ait iş ve göstergeleri değerlendirdiğini kabul ederim.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Bir kişinin birden çok rolü varsa izin, masraf, idari talep ve birim amiri hesabında Risk Uzmanı rolü asıl rol sayılmaz; ikiz görevlinin kararları asıl rolünün amirine gider, Kalite birimine düşmez.",
+    "kaynak": "YG-2591; YG-1690; Kalite Uzmanı görev tanımı, Bağlı roller"
+   },
+   {
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "Kalite Uzmanının açık dosyaları var ve izin talebinde dosya vekili olarak aynı tarihlerde izinde olan diğer Kalite Uzmanını seçmiş.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "İzinli kişiyi vekil olarak kabul edip talebi onaylarım.",
+      "durdurur": "Vekil seçiminde izinli kişi seçilirse kayıt reddedilir; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Vekil alanını boş bırakıp izni onaylarım."
+     },
+     {
+      "metin": "Talebi gerekçeyle iade eder, görevde olan uygun bir kişinin dosya vekili seçilmesini isterim.",
+      "dogru": true
+     },
+     {
+      "metin": "Dosyaları vekilsiz bırakıp izin dönüşüne ertelerim."
+     }
+    ],
+    "aciklama": "Vekil seçiminde yalnız görevde olan kişiler listelenir; izinli, raporlu veya görevlendirmede olan kişi seçilirse kayıt reddedilir. Açık dosyası olan personelde dosya bazında vekil zorunludur.",
+    "kaynak": "YG-2483; YG-951; Kalite Uzmanı görev tanımı, Olay bazlı"
+   },
+   {
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "Kalite Uzmanının kâğıt fişli bir yol masrafı, Muhasebe ve Finans Uzmanının belge kontrolünden sonra son kararınıza geldi; fiş görseli yüklenmemiş.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Tutar küçük olduğu için fişi onaylarım.",
+      "durdurur": "Belge türü Kâğıt Fiş olan masraf görsel yüklenmeden hiçbir kademede onaylanamaz; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Fişi görsel yüklenmesi için gerekçeyle iade ederim.",
+      "dogru": true
+     },
+     {
+      "metin": "Görseli sonra yüklemesi koşuluyla onaylarım."
+     },
+     {
+      "metin": "Fişi karar vermeden bekletirim."
+     }
+    ],
+    "aciklama": "Belge türü Kâğıt Fiş olan masraf görsel yüklenmeden hiçbir kademede onaylanamaz; son karar makamı fişi ayın 5'i ve 19'u sonuna kadar onaylar veya reddeder.",
+    "kaynak": "YG-2456; YG-920; Kalite Uzmanı görev tanımı, Aylık"
+   },
+   {
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "Kalite Uzmanı aylık karnesindeki \"silsile işlem süresi\" sonucuna sistemden itiraz etti.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "İtirazı üst makam olarak 10 iş günü içinde Kabul, Kısmi Kabul veya Ret ile karara bağlarım.",
+      "dogru": true
+     },
+     {
+      "metin": "İtirazı Hukuk, Risk ve Uyum Direktörüne arz ederim."
+     },
+     {
+      "metin": "İtirazı İnsan Kaynakları Uzmanına yönlendiririm."
+     },
+     {
+      "metin": "İtirazı bir sonraki üç aylık görüşmeye bırakırım."
+     }
+    ],
+    "aciklama": "Bağlı personelin karne itirazları üst makam olarak 10 iş günü içinde Kabul, Kısmi Kabul veya Ret ile karara bağlanır; Kalite Uzmanının itirazı Hukuk, Risk ve Uyum Direktöründedir.",
+    "kaynak": "Kalite Uzmanı görev tanımı, Sürekli; YG-1691"
+   },
+   {
+    "rol": "Kalite Uzmanı",
+    "durum": "Sahadan dönerken kurumsal telefonunuzu kaybettiniz; telefonda dosya yazışmaları ve fotoğraflar var.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Telefon ekran kilitli olduğu için bildirim yapmam."
+     },
+     {
+      "metin": "Ertesi gün İdari İşlere kayıp tutanağı veririm."
+     },
+     {
+      "metin": "Yalnız Hukuk ve Uyum Uzmanına haber veririm."
+     },
+     {
+      "metin": "Cihaz kaybını veri ihlali olarak derhâl, en geç 1 saat içinde Veri İhlali ve Bilgi Güvenliği Olayı ile Bilgi İşlem Uzmanına ve Hukuk, Risk ve Uyum Direktörüne bildiririm.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Veri ihlali şüphesi derhâl, en geç 1 saat içinde Veri İhlali ve Bilgi Güvenliği Olayı ile Bilgi İşlem Uzmanına ve Hukuk, Risk ve Uyum Direktörüne bildirilir; kurumsal cihaz kaybı veya çalınması da veri ihlali olarak bildirilir.",
+    "kaynak": "Kalite Uzmanı görev tanımı, Olay bazlı; YG-1201"
+   }
   ]
  },
  {
@@ -56365,6 +56502,166 @@
     "aciklama": "Çözüm Ortağı veya tedarikçi için yeni banka hesabı girildiğinde geri arama teyidi ve onay zinciri sürerken o kuruluşa ödeme kaydı yapılamaz; mevcut geçerli hesap bulunsa da ödeme durur.",
     "kaynak": "YG-2464; Paydaş Yönetimi Uzmanı görev tanımı"
    }
+  ],
+  "aktif": false,
+  "arsiv": {
+   "tarih": "2027-01-02",
+   "yerine": "EGT-ORT-24-R2",
+   "gerekce": "K37: \"ortak onaylı talimat\" ve \"Muhasebe ve Finans Uzmanının kontrol ettiği talimat\" eski akıştı; talimat kendiliğinden hazırlanır, 5.000,00 EUR üstünü Ticari İşler Direktörü tek başına onaylar."
+  }
+ },
+ {
+  "kod": "EGT-ORT-24-R2",
+  "ad": "Firma Alacağına Haciz İhbarnamesi",
+  "ozet": "Çözüm Ortağının alacağına gelen haciz ihbarnamesinde süre girişini, riskli ödeme incelemesini, eşik üstü ödeme talimatının onayını ve banka hesabı değişikliği kontrolünü rolden role yürütür.",
+  "sira": 563,
+  "sure_dk": 20,
+  "dosya": {
+   "no": "EGT-7263",
+   "yat": "Eğitim Yatı Levrek",
+   "olay": "Onarım firmasının alacağına haciz"
+  },
+  "adimlar": [
+   {
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "Bir Çözüm Ortağının LGM'deki alacağı için haciz ihbarnamesi bugün 09:30'da tebliğ edildi; kayda 15:00'te giriyorsunuz.",
+    "soru": "Tebliğ zamanını nasıl girersiniz?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Tebliğ zamanını kayda giriş saati (15:00) olarak girerim."
+     },
+     {
+      "metin": "İhbarnameyi kaydetmeden Muhasebe'ye telefonla bilgi veririm."
+     },
+     {
+      "metin": "Süre rahat olsun diye tebliğ zamanını yarına girerim",
+      "durdurur": "İleri tarihli tebliğ zamanı girilemez; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Gerçek tebliğ zamanını (09:30) girerim; 8 saatlik ele alma süresi tebliğden işler ve firma carisi bloke olur.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Haciz ihbarını Hukuk, Risk ve Uyum Direktörü girer; 8 saatlik ele alma süresi tebliğ anından başlar, sisteme giriş anından değil; ileri tarihli tebliğ zamanı girilemez. Firma alacağına gelen ihbarname 8 saat içinde ele alınır ve yasal süresi içinde cevaplanır.",
+    "kaynak": "YG-2922; YG-1843; Hukuk, Risk ve Uyum Direktörü görev tanımı (K-197)"
+   },
+   {
+    "rol": "Muhasebe ve Finans Uzmanı",
+    "durum": "Bu firmanın hakedişi doğrulandı; firma carisi haciz nedeniyle bloke olduğundan ödeme talimatı kendiliğinden hazırlanmadı.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Ödemeyi firmanın istediği başka bir hesaba yaparım."
+     },
+     {
+      "metin": "Talimatı silip yeniden hazırlanmasını isterim."
+     },
+     {
+      "metin": "Hacizli ödeme talebini hukuk ve finans incelemesine yönlendirir, Hukuk, Risk ve Uyum Direktörünün görüşünü beklerim.",
+      "dogru": true
+     },
+     {
+      "metin": "Talimatı elle hazırlayıp onaya gönderirim."
+     }
+    ],
+    "aciklama": "Muhasebe ve Finans Uzmanı riskli veya hacizli ödeme talebini hukuk ve finans incelemesine yönlendirir; hukuk görüşü \"Görüşü Gönder\" ile Muhasebe ve Finans Uzmanına verilir.",
+    "kaynak": "Muhasebe ve Finans Uzmanı görev tanımı; YG-1697"
+   },
+   {
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "Hacizli ödeme incelemesi için görüşünüz istendi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Bloke tutarı firmaya öder, haciz dairesine yazı gönderirim."
+     },
+     {
+      "metin": "Finansla birlikte inceler, görüşümü \"Görüşü Gönder\" ile veririm; ihbarnameyi yasal süresinde cevaplar, bloke tutarın hakedişten haciz dairesine ödenmesini sağlarım.",
+      "dogru": true
+     },
+     {
+      "metin": "Görüşü onay kademesi olarak verip ödeme talimatını kendim onaylarım."
+     },
+     {
+      "metin": "İhbarnameyi yanıtlamadan firmanın borcunu ödemesini beklerim."
+     }
+    ],
+    "aciklama": "Hukuk, Risk ve Uyum Direktörü riskli veya hacizli ödeme taleplerini finansla birlikte inceler; firma alacağına gelen haciz ihbarnamesini yasal süresi içinde cevaplar ve bloke tutarın hakedişten haciz dairesine ödenmesini sağlar. Hukuki görüş onay kademesi sayılmaz.",
+    "kaynak": "Hukuk, Risk ve Uyum Direktörü görev tanımı (K-197); YG-1697"
+   },
+   {
+    "rol": "Ticari İşler Direktörü",
+    "durum": "Haciz tutarı ayrıldıktan sonra kalan hakediş için ödeme talimatı kendiliğinden hazırlandı; tutar 5.000,00 EUR'yu aştığı için onay kartı size düştü.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Talimatı kontrol edip onaylarım; ödendi kaydını, talimatı hazırlayan ve teknik kabulü veren dışındaki Muhasebe ve Finans Uzmanı plan tarihinde girer.",
+      "dogru": true
+     },
+     {
+      "metin": "Talimatı CEO ile ortak onaylarım."
+     },
+     {
+      "metin": "Haciz nedeniyle talimatı CEO'ya gönderirim."
+     },
+     {
+      "metin": "Talimatı firmanın talep ettiği tarihe kadar bekletirim."
+     }
+    ],
+    "aciklama": "Ödeme talimatı kendiliğinden hazırlanır; Ticari İşler Direktörü yalnız 5.000,00 EUR üstündeki talimatı tek başına onaylar (ortak onay yoktur). Görev ayrılığı sürer: talimatı hazırlayan ve teknik kabulü veren ödendi kaydını giremez.",
+    "kaynak": "Ticari İşler Direktörü görev tanımı (CEO kararı)"
+   },
+   {
+    "rol": "Paydaş Yönetimi Uzmanı",
+    "durum": "Aynı firma portaldan banka hesabının değiştiğini bildirdi ve yeni IBAN yükledi.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Yeni IBAN'ı hemen sicile işleyip eskisini kapatırım."
+     },
+     {
+      "metin": "Firmanın e-postasındaki numarayı arayarak teyit edip onaylarım."
+     },
+     {
+      "metin": "Değişikliği kendim onaylarım; sicil benim sorumluluğumda."
+     },
+     {
+      "metin": "Değişikliği bağımsız teyit olmadan işlemem; değişiklik Paydaş Yönetimi Uzmanının birinci ve Ticari İşler Direktörünün ikinci onayıyla geçerli olur.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Paydaş Yönetimi Uzmanı firma banka bilgisi değişikliğini bağımsız teyit olmadan işleyemez; değişiklik Paydaş Yönetimi Uzmanının birinci ve Ticari İşler Direktörünün ikinci onayıyla geçerli olur.",
+    "kaynak": "Paydaş Yönetimi Uzmanı görev tanımı, Yetkisi olmayanlar (CEO kararı 29.10.2026)"
+   },
+   {
+    "rol": "Muhasebe ve Finans Uzmanı",
+    "durum": "Yeni hesap doğrulama sürecinde; firma sonraki hakedişinin bu hesaba hemen ödenmesini istiyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Ödemeyi ikiye bölüp yarısını yeni hesaba gönderirim."
+     },
+     {
+      "metin": "Ödemeyi yeni hesaba kaydederim",
+      "durdurur": "Yeni banka hesabı karantinadayken o kuruluşa ödeme kaydı yapılamaz; ödeme doğrulama sonuçlanana kadar durur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Doğrulama onaylanana veya reddedilene kadar ödeme kaydı yapmam.",
+      "dogru": true
+     },
+     {
+      "metin": "Ödemeyi eski hesaba firmaya sormadan yaparım."
+     }
+    ],
+    "aciklama": "Çözüm Ortağı veya tedarikçi için yeni banka hesabı girildiğinde geri arama teyidi ve onay zinciri sürerken o kuruluşa ödeme kaydı yapılamaz; mevcut geçerli hesap bulunsa da ödeme durur.",
+    "kaynak": "YG-2464; Paydaş Yönetimi Uzmanı görev tanımı"
+   }
   ]
  },
  {
@@ -66010,6 +66307,173 @@
      }
     ],
     "aciklama": "Ödemede Ticari İşler Direktörü onayı yalnız 5.000,00 EUR üstünde istenir. Para çıkan noktada iki kişi kuralı kalır; ödeme talimatı onayı listeye girişi kapsar.",
+    "kaynak": "YATONET 360 · Hasar Dosyası"
+   }
+  ],
+  "aktif": false,
+  "arsiv": {
+   "tarih": "2027-01-02",
+   "yerine": "EGT-HSR-02",
+   "gerekce": "U2-042, U2-043 (K37): adımlar gerçek ekranla uyuşmuyordu (hakedişi Teknik Uzman doğruluyor, teklifi Muhasebe ve Finans Uzmanı gönderiyor, talimat elle hazırlanıyor yazıyordu; Fatura ve Tahsilat ile Firma Ödemesi adımları yoktu)."
+  }
+ },
+ {
+  "kod": "EGT-HSR-02",
+  "sira": 0,
+  "ad": "Hasar Dosyası · Altı LGM Adımı",
+  "sure_dk": 20,
+  "ozet": "Sigortalı hasar dosyasının altı LGM adımını ekrandaki sırayla yürütür: Dosyayı Aç, keşif paketinin Teknik Müdür onayı, hakedişin Dosya Sorumlusunca doğrulanması, teknik kabul, fatura ve tahsilat, firma ödemesi.",
+  "dosya": {
+   "no": "EGT-0602",
+   "yat": "Eğitim Yatı Poyraz",
+   "olay": "İskele baş omuzlukta çarpma hasarı",
+   "zorunluRoller": [
+    "Operasyon Müdürü",
+    "Dosya Sorumlusu",
+    "Teknik Müdür",
+    "Teknik Uzman",
+    "Muhasebe ve Finans Uzmanı"
+   ]
+  },
+  "adimlar": [
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "İhbar geldi. Yat kayıtlı; önceki dosyanın yat değeri formda öneri olarak dolu.",
+    "soru": "Dosyayı nasıl açarsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Keşif firmasını Teknik Müdürün seçmesini beklerim."
+     },
+     {
+      "metin": "Yat değerini boş bırakırım; Dosya Sorumlusu girer."
+     },
+     {
+      "metin": "Önce dosyayı açar, ekibi sonra ayrı bir onay kartıyla atarım."
+     },
+     {
+      "metin": "İhbar ekranındaki Dosyayı Aç formunda ekibi, yat değerini (öneriyi kontrol ederek) ve önerilen keşif firmasını seçip tek düğmeyle açarım; keşif iş emri firmaya kendiliğinden gider.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Operasyon Müdürü dosyayı tek formda açar: ekip, yat değeri ve dayanağı, keşif firması. Kendini atama onay beklemez, üst makama bilgi gider; Teknik Müdür bilgilenir ve keşif firmasını değiştirebilir.",
+    "kaynak": "YATONET 360 · Hasar Dosyası"
+   },
+   {
+    "rol": "Teknik Müdür",
+    "durum": "Firma keşiften sonra Teknik Raporunu ve kartelalı Fiyat Teklifini tek pakette gönderdi; \"Keşif Paketi Kontrolü\" kartı size düştü.",
+    "soru": "Paketi nasıl sonuçlandırırsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Kapsam Hazırlık Toplantısı planlarım."
+     },
+     {
+      "metin": "Paketi Operasyon Müdürünün de onaylamasını beklerim."
+     },
+     {
+      "metin": "Her kalem için yöntem raporunu Gerekli diye işaretlerim."
+     },
+     {
+      "metin": "Kalemleri ve kabul ölçütlerini kontrol edip onaylarım; gerekiyorsa \"Onarım yöntem raporu gerekli\" kutusunu işaretlerim. Onayla LGM Teknik Raporu, kalite planı ve fiyat teklifi kendiliğinden oluşur.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Keşif paketinde yalnız Teknik Müdür onayı vardır. Onayla LGM Teknik Raporu, kalite planı ve LGM fiyat teklifi kendiliğinden oluşur; bant içinde ve eşik altındaki teklif kendiliğinden onaylanıp sigortaya gider (Muhasebe ve Finans Uzmanı teklifi ayrıca göndermez). Bant dışı kalem ya da eşik üstü tutarda parasal onay aynı kartta istenir. Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz.",
+    "kaynak": "YATONET 360 · Hasar Dosyası"
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Sigorta teklifi onayladı, onarım bitti. Firma nihai hakedişini gönderdi; \"Hakediş Doğrulama\" kartı size düştü.",
+    "soru": "Hakedişi nasıl sonuçlandırırsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Hakedişi Teknik Uzmanın doğrulamasını beklerim."
+     },
+     {
+      "metin": "Önce ayrı bir ilerleme doğrulama kartı açılmasını beklerim."
+     },
+     {
+      "metin": "Kartı Bugün ekranında Tamamlandı ile kapatırım."
+     },
+     {
+      "metin": "İşe Git ile hakedişi açar, tutarı ve kanıtı kontrol edip Doğrula derim; uygun değilse gerekçeyle iade ederim. Doğrulamayla ilerleme de doğrulanır ve Teknik Uzmana Teknik Kabul kartı düşer.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Hakedişi dosyanın Dosya Sorumlusu (saha koordinatörü atanmışsa o) doğrular. Ayrı ilerleme doğrulaması yoktur; ilerleme hakedişle doğrulanır. Hakediş kartı elle Tamamlandı ile kapatılmaz; doğrulanınca ya da iade edilince kendiliğinden kapanır.",
+    "kaynak": "YATONET 360 · Hasar Dosyası"
+   },
+   {
+    "rol": "Teknik Uzman",
+    "durum": "Hakediş doğrulandı; \"Teknik Kabul\" kartı size düştü. Dosya riskli değil, kontroller yeşil.",
+    "soru": "Teknik kabulü nasıl verirsiniz?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Teknik Müdürden ikinci imza isterim."
+     },
+     {
+      "metin": "Kapanış özetini ayrı onaya gönderirim."
+     },
+     {
+      "metin": "Teslim tutanağını elle hazırlayıp yat sahibine gönderirim."
+     },
+     {
+      "metin": "Teknik kabulü veririm; ikinci imza yalnız riskli dosyada istenir. Teslim kendiliğinden başlar, yat sahibi onaylayıp kontroller yeşilse dosya kendiliğinden kapanır.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Teknik kabulde ikinci imza yalnız riskli dosyada aranır. Teslim ve kapanış kendiliğinden yürür; kontroller yeşilse kapanış özeti ayrı onay istemez.",
+    "kaynak": "YATONET 360 · Hasar Dosyası"
+   },
+   {
+    "rol": "Muhasebe ve Finans Uzmanı",
+    "durum": "Teknik kabulden sonra proforma muhasebeciye iletildi. Muhasebeci faturayı kesti ve sigorta ödemeyi yaptı; \"Fatura ve Tahsilat\" kartı size düştü.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Faturayı kendim keser, yat sahibine gönderirim."
+     },
+     {
+      "metin": "Tahsilatı kaydetmeden kartı Tamamlandı ile kapatırım."
+     },
+     {
+      "metin": "Gelen tutarı eksi işaretle yazarak kaydederim.",
+      "durdurur": "Gelen tahsilat sıfırdan büyük olmalıdır; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Faturaya Git ile muhasebecinin kestiği faturanın numarasını, tarihini ve PDF'ini girer, gelen tahsilatı valör tarihiyle aynı formda kaydederim.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Faturayı muhasebeci keser; LGM proformayı iletir. Fatura bilgisi ve gelen tahsilat Ödeme ve Fatura bölümündeki tek formda kaydedilir; tahsilat tamamlanınca kart kendiliğinden kapanır.",
+    "kaynak": "YATONET 360 · Hasar Dosyası"
+   },
+   {
+    "rol": "Muhasebe ve Finans Uzmanı",
+    "durum": "Firma faturasını girdi. Ödeme talimatı kendiliğinden hazırlandı (dosyanın Muhasebe ve Finans Uzmanı adına); tutar 3.200,00 EUR. \"Firma Ödemesi\" kartı, talimatı hazırlayan ve teknik kabulü veren dışındaki uzman olarak size düştü.",
+    "soru": "Ödemeyi nasıl tamamlarsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Talimatı ödeme listesine alıp listeyi ayrıca onaya gönderirim."
+     },
+     {
+      "metin": "Her ödeme için Ticari İşler Direktörü onayı isterim."
+     },
+     {
+      "metin": "Talimat adına hazırlanan uzman olarak Ödendi kaydını ben girerim.",
+      "durdurur": "Talimatı hazırlayan ve teknik kabulü veren kişi ödendi kaydını giremez; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Talimat 5.000,00 EUR altında olduğu için onay beklemez. Ödeme planı tarihi gelince bankada öder, İşe Git ile işlem referansını girip Ödendi Olarak Kaydet derim.",
+      "dogru": true
+     }
+    ],
+    "aciklama": "Ödeme talimatı hakediş doğrulanıp firma faturası girilince kendiliğinden hazırlanır; Ticari İşler Direktörü yalnız 5.000,00 EUR üstündeki talimatı onaylar. Para çıkan noktada görev ayrılığı sürer: talimatı hazırlayan ve teknik kabulü veren ödendi kaydını giremez.",
     "kaynak": "YATONET 360 · Hasar Dosyası"
    }
   ]

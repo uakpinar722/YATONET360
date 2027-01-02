@@ -344,7 +344,9 @@ describe('eğitim ortamı (YG-1398, YG-1399)', () => {
       let r; for (const a of s.adimlar) { const n = a.secenekler.findIndex((x) => (yanlis ? Boolean(x.durdurur) : Boolean(x.dogru))); r = (await o.ist('POST', `/api/egitim/deneme/${b.deneme}/cevap`, c, { secim: n })).json(); }
       return r;
     };
-    const y = await oyna(sn[0]!, true); expect(y.sonuc.durum).toBe('Kaldı'); expect(y.puan).toBe(0); expect(y.durdurma).toBe(sn[0]!.adimlar.length); expect(y.sistemMesaji).toBeTruthy();
+    // U2-042 (K37): ilk sıradaki senaryo (EGT-HSR-02) her adımda durduran seçenek taşımaz; denemede her adımı durduran ilk senaryo kullanılır.
+    const sd = sn.find((x) => x.adimlar.every((a) => a.secenekler.some((z) => z.durdurur)))!;
+    const y = await oyna(sd, true); expect(y.sonuc.durum).toBe('Kaldı'); expect(y.puan).toBe(0); expect(y.durdurma).toBe(sd.adimlar.length); expect(y.sistemMesaji).toBeTruthy();
     // Sıfırlama: süren deneme kapanır, yeni deneme ilk adımdan başlar.
     const b1 = (await o.ist('POST', `/api/egitim/senaryo/${sn[1]!.kod}/basla`, c, {})).json(); await o.ist('POST', `/api/egitim/deneme/${b1.deneme}/cevap`, c, { secim: 0 });
     expect((await o.ist('POST', `/api/egitim/deneme/${b1.deneme}/cevap`, c, { secim: 99 })).statusCode).toBe(400);
