@@ -18,13 +18,23 @@ export const KULLANICI_USLUBU: { tur: Uslup } = { tur: 'ic' };
 export const uslupBelirle = (grup: string | undefined): Uslup => (!grup || grup === 'LGM İç Rolü' ? 'ic' : /İş Birliği Firması|Tedarikçi|Tesis Yetkilisi/.test(grup) ? 'ortak' : 'musteri');
 
 /**
- * U2-015, U2-019 (K37): eksik satırı yalnız kullanıcının kullandığı formda görünür. Form kabı eksik satırının en yakın form, fieldset, form kutusu, açılır bölüm veya blok
- * kabıdır; başka bir forma yazmak bu satırı açmaz (önceden sayfadaki her giriş bütün gizli satırları açıyordu). İç kullanıcıda formda yazılı bir alan varsa satır
- * baştan görünür; hiç kullanılmamış (boş) yan formda görünmez. Dış kullanıcıda ilk girişte görünür.
+ * U2-015, U2-019 (K37); U2-015, Y-03, Y-04 (K38): eksik uyarısı yalnız gönderim denemesinde. Satırın form kabı en yakın form, fieldset, form kutusu, açılır bölüm veya
+ * blok kabıdır; satıra bağlı düğme, kapta satırdan sonra gelen ilk düğmedir. Sarı satır (ve onun anlık iletisi) yalnız bu düğmeye basılınca ya da form gönderilince
+ * görünür; yazı yazmak, başka forma dokunmak ya da aynı kaptaki başka düğme açmaz. Başarılı kayıttan sonra boşalan form susar. Bağlı düğme kapalıysa yanında kısa,
+ * sessiz bir not neyin eksik olduğunu söyler (durum satırı değildir, anlık ileti üretmez); yazılmakta olan alan bu notta sayılmaz. İç kullanıcıda not yalnız kullanılan
+ * formda görünür (boş yan formlar sade kalır); dış kullanıcıda form açılınca görünür.
  */
 const KAP = 'form, fieldset, .form-kutu, details, .blok, .ozet, section';
 const kabi = (c: HTMLElement | null) => (c?.parentElement?.closest<HTMLElement>(KAP) ?? c?.parentElement ?? null);
 const kapDolu = (k: HTMLElement) => [...k.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file])')].some((x) => x.value.trim() !== '');
+/** Satırın bağlı olduğu düğme: kapta satırdan sonra gelen ilk düğme (eksik satırının kendi düğmesi hariç); yoksa kaptaki son düğme. */
+const bagliDugme = (c: HTMLElement | null): HTMLButtonElement | null => {
+  const k = kabi(c); if (!c || !k) return null;
+  const l = [...k.querySelectorAll<HTMLButtonElement>('button')].filter((b) => !b.closest('.eksik-durum, .eksik-ipucu'));
+  return l.find((b) => Boolean(c.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)) ?? l.at(-1) ?? null;
+};
+/** Odaktaki alanın etiketi (yazılmakta olan alan eksik notunda sayılmaz). */
+const alanEtiketi = (e: Element): string => { const x = e as HTMLInputElement; return ((x.labels?.[0]?.innerText ?? x.getAttribute('aria-label') ?? x.placeholder ?? '') as string).replace(/\s*\*\s*$/, '').replace(/\s+/g, ' ').trim(); };
 
 /** Etiketin yanındaki kırmızı yıldız (required özniteliği verilemeyen alanlar için: belge seçici, liste). */
 export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden="true"> *</span>; }
@@ -35,17 +45,34 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  * alana götürür. eylem verilmezse "Bu işlem tamamlanamaz" yazılır. Boşsa hiçbir şey çizilmez.
  */
 export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false }: { /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
-  // K35-Y3: başarılı kayıttan sonra form boşalınca (kullanıcı yazmadan eksik sayısı artınca) satır gizlenir; kullanıcı bir alana yazınca ya da eksik azalınca yeniden görünür.
   const onceki = useRef(eksik.length); const capa = useRef<HTMLSpanElement>(null); const sonGirdi = useRef(0);
-  const [gizli, setGizli] = useState(true); // dış kullanıcıda form açılır açılmaz (ya da kayıttan sonra yeniden kurulunca) uyarı çıkmaz; ilk girişte görünür
-  useEffect(() => { if (KULLANICI_USLUBU.tur === 'ic') { const k = kabi(capa.current); setGizli(k ? !kapDolu(k) : false); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // Yalnız bu satırın form kabındaki giriş sayılır (U2-015).
-  // U2-034 (K37): müşteri tarafında seçim (ör. kayıtlı yatı seçmek formu doldurur) uyarıyı açmaz; yalnız yazı alanına giriş açar.
-  useEffect(() => { const f = (e: Event) => { const k = kabi(capa.current); if (KULLANICI_USLUBU.tur === 'musteri' && e.target instanceof HTMLSelectElement) return; if (k && e.target instanceof Node && k.contains(e.target)) { sonGirdi.current = Date.now(); setGizli(false); } };
-    document.addEventListener('input', f, true); document.addEventListener('change', f, true); return () => { document.removeEventListener('input', f, true); document.removeEventListener('change', f, true); }; }, []);
-  // K35-Y3: başarılı kayıttan sonra form boşalınca (bu formda yazmadan eksik sayısı artınca) satır gizlenir; eksik azalınca ya da bu forma yazılınca yeniden görünür.
-  useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi.current > 600) setGizli(true); else if (eksik.length < onceki.current && sonGirdi.current) setGizli(false); onceki.current = eksik.length; }, [eksik.length]);
-  if (!eksik.length || gizli) return <span ref={capa} className="eksik-capa" hidden />;
+  const [deneme, setDeneme] = useState(false); // gönderim denemesi (bağlı düğmeye basıldı ya da form gönderildi): yalnız o zaman sarı satır
+  const [kayitSonrasi, setKayitSonrasi] = useState(false); // K35-Y3: başarılı kayıttan sonra boşalan form susar; bu forma yazılınca kalkar
+  const [dokunuldu, setDokunuldu] = useState(false); const [dugmeKapali, setDugmeKapali] = useState(false); const [odak, setOdak] = useState('');
+  useEffect(() => { const k = kabi(capa.current); if (k && kapDolu(k)) setDokunuldu(true); }, []);
+  useEffect(() => { setDugmeKapali(Boolean(bagliDugme(capa.current)?.disabled)); }); // her çizimde: düğmenin kapalı olup olmadığı (değişmezse yeniden çizim olmaz)
+  useEffect(() => {
+    const icinde = (e: Event) => { const k = kabi(capa.current); return Boolean(k && e.target instanceof Node && k.contains(e.target)); };
+    const tik = (e: Event) => { const d = bagliDugme(capa.current); if (d && e.target instanceof Node && d.contains(e.target)) { setDeneme(true); setKayitSonrasi(false); } };
+    const gonder = (e: Event) => { if (icinde(e)) { setDeneme(true); setKayitSonrasi(false); } };
+    const girdi = (e: Event) => { if (!icinde(e)) return; if (KULLANICI_USLUBU.tur === 'musteri' && e.target instanceof HTMLSelectElement) return; /* U2-034 */ sonGirdi.current = Date.now(); setKayitSonrasi(false); setDokunuldu(true); };
+    const odakGir = (e: Event) => { if (icinde(e) && e.target instanceof Element) { setDokunuldu(true); setOdak(alanEtiketi(e.target)); } };
+    const odakCik = (e: Event) => { if (icinde(e)) setOdak(''); };
+    document.addEventListener('click', tik, true); document.addEventListener('submit', gonder, true); document.addEventListener('input', girdi, true); document.addEventListener('change', girdi, true);
+    document.addEventListener('focusin', odakGir, true); document.addEventListener('focusout', odakCik, true);
+    return () => { document.removeEventListener('click', tik, true); document.removeEventListener('submit', gonder, true); document.removeEventListener('input', girdi, true); document.removeEventListener('change', girdi, true); document.removeEventListener('focusin', odakGir, true); document.removeEventListener('focusout', odakCik, true); };
+  }, []);
+  // K35-Y3: bu formda yazmadan eksik sayısı artarsa (başarılı kayıttan sonra form boşaldı) sarı satır ve not susar; eksik kalmayınca deneme sıfırlanır.
+  useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi.current > 600) { setDeneme(false); setKayitSonrasi(true); } if (!eksik.length) setDeneme(false); onceki.current = eksik.length; }, [eksik.length]);
+  const u0 = KULLANICI_USLUBU.tur;
+  if (!eksik.length || kayitSonrasi) return <span ref={capa} className="eksik-capa" hidden />;
+  if (!deneme) {
+    // Y-04 (K38): kapalı düğmenin yanında kısa ve nazik not (yazılmakta olan alan hariç); iç kullanıcıda yalnız kullanılan formda.
+    const gorunen = eksik.filter((x) => !odak || !(odak === x || odak.startsWith(x) || x.startsWith(odak)));
+    if (!dugmeKapali || !gorunen.length || (u0 === 'ic' && !dokunuldu)) return <span ref={capa} className="eksik-capa" hidden />;
+    const m = u0 === 'musteri' ? `Devam edebilmeniz için lütfen şunları doldurunuz: ${veIle(gorunen)}.` : u0 === 'ortak' ? `Göndermek için gerekli bilgiler: ${veIle(gorunen)}.` : `Eksik: ${veIle(gorunen)}.`;
+    return <><span ref={capa} className="eksik-capa" hidden /><span className="eksik-ipucu">{m}</span></>;
+  }
   // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").
   const u = KULLANICI_USLUBU.tur; const bilgi = eksik.length > 1 ? 'bilgileri' : 'bilgiyi';
   const bas = u === 'musteri' ? `Lütfen şu ${bilgi} tamamlamanızı rica ederiz` : u === 'ortak' ? `Lütfen şu ${bilgi} girmenizi rica ederiz` // K32: dış kullanıcıda "Kaydedilemez / Bilgi Eksik" yazılmaz

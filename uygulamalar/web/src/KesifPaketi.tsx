@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DurumSatiri } from './DurumSatiri';
+import { EksikSatiri } from './Eksik';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { YAZISMA_DOSYA } from './Iletisim';
@@ -204,7 +205,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Birim">{k.kartela ? k.birim : birimSec(k, n, degis, '')}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           </tbody></STablo></div>}
-    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas="Fiyat Teklifine geçmeden önce lütfen şu bilgileri girmenizi rica ederiz" alanlar={raporEksik} />}
+    <EksikSatiri eksik={raporEksik} eylem="Fiyat Teklifine Geçilemez" />{/* Y-03 (K38): iş emri açılınca değil, yalnız gönderim denemesinde; kapalı düğmede sessiz not */}
     <button className="btn2 birincil" disabled={raporEksik.length > 0} onClick={fiyataGec}>Fiyat Teklifine Geç</button>
     </>}
     {fiyatta && <>
