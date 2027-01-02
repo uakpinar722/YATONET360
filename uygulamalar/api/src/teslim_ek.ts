@@ -123,6 +123,37 @@ async function kalisBildir(db: Db, dosya: string, hedefBitis: string, kalis: Dat
   return true;
 }
 
+/**
+ * Y-01 (K38): teslim onaysız (YG-1435 istisnası) kaydedildikten sonra akış onaylı teslimdeki gibi ilerler: bekleyen ONY-27 onayı iptal olur, Teslim Tutanağı ve Garanti
+ * Belgesi üretilir, kapanış kendiliğinden denenir (kontroller yeşilse Teknik Kapalı, proforma muhasebeciye ve Fatura ve Tahsilat kartı; eksikse Dosya Sorumlusuna tek görev).
+ */
+export async function onaysizTeslimIlerlet(c: PoolClient, id: string, teslimKaydi: string): Promise<void> {
+  await onayTalebiGuncelle(c, { dosya_ref: id, ony_kod: 'ONY-27', durum: 'Bekliyor' }, { durum: 'İptal' });
+  await kartKapat(c, 'Teslimi Yeniden Başlat', id);
+  const { belgeUret } = await import('./belge_uret.js');
+  await belgeUret(c, { tur: 'Teslim Tutanağı', nesne: teslimKaydi, dosya: id });
+  await belgeUret(c, { tur: 'Garanti Belgesi', nesne: teslimKaydi, dosya: id });
+  await (await import('./kapanis_ozeti.js')).kapanisKendiliginden(c, id, 'Teslim, yat sahibinin onayı olmadan kaydedildi');
+}
+
+/**
+ * Y-01 (K38): teslim onayında takılı kalan dosyaların kendiliğinden düzelmesi (zamanlanmış iş, dakikada bir; tekrar çağrılması güvenlidir).
+ * (1) Onay bekleyen ONY-27 talebinin Teslim Tutanağı ve Garanti Belgesi hiç kuyruğa girmemişse (K37 öncesi başlatılan teslimler) kuyruğa alınır; yat sahibi belgeyi görüp onay verebilir.
+ * (2) Teslim onaysız kaydedilmiş ama belgeleri üretilmemiş (akışı ilerlememiş) dosyada onaysizTeslimIlerlet bir kez çalışır.
+ */
+export async function teslimOnayOnarimi(db: Pool): Promise<number> {
+  let n = 0;
+  for (const r of (await db.query(`SELECT DISTINCT o.dosya_ref FROM onay_talebi o JOIN teslim_kaydi k ON k.dosya_ref = o.dosya_ref AND k.durum = 'Onay Bekliyor'
+      WHERE o.ony_kod = 'ONY-27' AND o.durum = 'Bekliyor' AND o.son_gecerlilik > now() AND NOT EXISTS (SELECT 1 FROM belge_uretim u WHERE u.tur = 'Teslim Tutanağı' AND u.nesne = k.kimlik::text)`)).rows)
+    if (await (await import('./ticari.js')).teslimBelgeleriniHazirla(db, r.dosya_ref)) n++;
+  for (const r of (await db.query(`SELECT k.kimlik, k.dosya_ref FROM teslim_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.durum = 'Teslim Edildi - Onay Verilmedi' AND d.statu = 'Aktif'
+      AND NOT EXISTS (SELECT 1 FROM belge_uretim u WHERE u.tur = 'Teslim Tutanağı' AND u.nesne = k.kimlik::text)`)).rows) {
+    const c = await db.connect();
+    try { await c.query('BEGIN'); await onaysizTeslimIlerlet(c, r.dosya_ref, r.kimlik); await c.query('COMMIT'); n++; } catch (e) { await c.query('ROLLBACK').catch(() => {}); await izYaz(db, { aktor: null, eylem: 'Onaysız Teslim Akışı İlerletilemedi', nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref, gerekce: (e as Error).message.slice(0, 300), sonuc: 'Başarısız', kanal: 'Sistem' }); } finally { c.release(); }
+  }
+  return n;
+}
+
 /** YG-1498, YG-481: yasal bekleme bitişi; hazır bildiriminden 7 gün sonra teslim alınmayan yat. */
 export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
@@ -583,6 +614,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
       await belgeUret(c, { tur: 'Teslim Tutanağı', nesne: k.kimlik, dosya: id });
       await belgeUret(c, { tur: 'Garanti Belgesi', nesne: k.kimlik, dosya: id });
       await (await import('./portallar.js')).tesisSerbestBirak(c, id, yetkili.ad);
+      await (await import('./kapanis_ozeti.js')).kapanisKendiliginden(c, id, 'Teslim, sigorta şirketinin kurumsal e-postasıyla onaylandı'); // Y-01 (K38): onaylı teslimdeki gibi kapanış ve Fatura ve Tahsilat kartı
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teslim – Kurumsal E-posta Onayı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { yetkili: yetkili.ad, eposta: e.kimlik }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum: 'Teslim Edildi' };
     });
@@ -604,6 +636,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
       await belgeUret(c, { tur: 'Teslim Tutanağı', nesne: k.kimlik, dosya: id });
       await belgeUret(c, { tur: 'Garanti Belgesi', nesne: k.kimlik, dosya: id });
       await (await import('./portallar.js')).tesisSerbestBirak(c, id, g.alici!.trim()); // YG-554
+      await (await import('./kapanis_ozeti.js')).kapanisKendiliginden(c, id, 'Teslim, ıslak imzalı tutanakla kaydedildi'); // Y-01 (K38)
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teslim – Islak İmzalı Tutanak', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { alici: g.alici, tur: g.aliciTuru, belge: g.belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum: 'Teslim Edildi' };
     });
@@ -627,6 +660,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
       const zm = new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
       if (t && !d.vefat_isareti) await yatTarafinaYaz(c, { olay: `bld49:${k.kimlik}`, kod: 'BLD-49', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Teslim`, telefon: t.telefon, eposta: t.eposta, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zm, 'date time': zm, 'bağlantı': b.webAdresi, link: b.webAdresi } });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teslim Edildi - Onay Verilmedi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { alici: g.alici, tur: g.aliciTuru }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await onaysizTeslimIlerlet(c, id, k.kimlik); // Y-01 (K38): onaylı teslimdeki gibi belgeler, kapanış, proforma ve Fatura ve Tahsilat kartı
       return { durum: 'Teslim Edildi - Onay Verilmedi' };
     });
   });

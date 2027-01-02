@@ -677,6 +677,23 @@ async function teslimBaslatIslem(c: PoolClient, g: { d: Record<string, any>; sah
   await kartKapat(c, 'Teslim Talebi', id); // DNT-139: firmanın teslim talebi teslim başlatılınca karşılanır; önceden 24 saatte kendiliğinden uyuşmazlığa yükseliyordu
   await (await import('./uyum.js')).uyumOlay(c, 'teslim', 'Dosya', id); // YG-1546
   await onayTalebiAc(c, { dosya: id, ony: 'ONY-27', dil, alanlar: alan, baslikAlanlari: alan, kutular: kut, formTuru: 'Teslim Kararı', taraf: sah.kimlik, kullanici: sah.kullanici_ref, aliciAd: sah.kisi_adi_soyadi, telefon: sah.telefon, eposta: sah.eposta, belgeAdi: 'Teslim Tutanağı', hazirlayan: g.baslatan, gun: 7, webAdresi: g.webAdresi });
+  await teslimBelgeleriniHazirla(c, id); // Y-01 (K38): onaya sunulan Teslim Tutanağı ve Garanti Belgesi onaydan önce (onay alanları boş) üretilir
+}
+
+/**
+ * Y-01 (K38): yat sahibinin onayına sunulan Teslim Tutanağı ve eki Garanti Belgesi onaydan ÖNCE üretilir (onay alanları boş, onay bekleyen sürüm); yat sahibi onay ekranında
+ * belgeyi görüp onay verebilir. Onay verilince ONY-27 sonucu aynı kaydı yeniden kuyruğa alır ve onaylı sürüm (onay kodu ve teslim alanla) yeni sürüm olarak üretilir.
+ * Onay bekleyen teslim kaydı yoksa ya da belge zaten kuyruktaysa bir şey yapmaz (tekrar çağrılması güvenlidir; onay ekranı açılışı ve zamanlanmış iş de çağırır).
+ */
+export async function teslimBelgeleriniHazirla(c: Db, dosya: string): Promise<boolean> {
+  const k = (await c.query(`SELECT kimlik FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0];
+  if (!k) return false;
+  let yeni = false;
+  for (const tur of ['Teslim Tutanağı', 'Garanti Belgesi'] as const) {
+    if ((await c.query(`SELECT 1 FROM belge_uretim WHERE tur = $1 AND nesne = $2`, [tur, String(k.kimlik)])).rowCount) continue;
+    await belgeUret(c, { tur, nesne: k.kimlik, dosya }); yeni = true;
+  }
+  return yeni;
 }
 
 /** SDL-K15: kendiliğinden teslimin kullandığı web adresi (yollar kurulurken yazılır). */

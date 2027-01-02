@@ -773,9 +773,11 @@ async function uretKaydet(c: PoolClient, depo: Depo, u: any, v: { t: BelgeTanim 
   return { kimlik: s.kimlik as string, belge: be as string };
 }
 
-export async function belgeKuyruguIsle(b: Baglam, limit = 10): Promise<number> {
+/** Y-01 (K38): suz verilirse yalnız o dosyanın verilen türdeki bekleyen belgeleri işlenir (onay ekranı açılırken onaya sunulan belge hemen üretilir). */
+export async function belgeKuyruguIsle(b: Baglam, limit = 10, suz?: { dosya: string; turler: string[] }): Promise<number> {
   const depo = b.depo ?? new Depo(); let n = 0; aktifDepo = depo;
-  const { rows } = await b.db.query(`SELECT * FROM belge_uretim WHERE durum = 'Bekliyor' ORDER BY olusturma_zamani LIMIT $1`, [limit]);
+  const { rows } = suz ? await b.db.query(`SELECT * FROM belge_uretim WHERE durum = 'Bekliyor' AND dosya_ref = $2 AND tur = ANY($3::text[]) ORDER BY olusturma_zamani LIMIT $1`, [limit, suz.dosya, suz.turler])
+    : await b.db.query(`SELECT * FROM belge_uretim WHERE durum = 'Bekliyor' ORDER BY olusturma_zamani LIMIT $1`, [limit]);
   for (const satir of rows) {
     const c = await b.db.connect(); let u = satir;
     try {

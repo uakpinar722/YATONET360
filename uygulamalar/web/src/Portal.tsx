@@ -32,7 +32,7 @@ interface Kart { kimlik: string; dosyaNo: string; yat: string; durum: string; re
 interface OnayKart { kimlik: string; baslik: string; belge_adi: string; dosya_no: string | null; yat_adi?: string | null }
 interface Yetkili { rol: string; sahip_ad: string; belge_durumu: string; ust_limit_eur: string | null; bitis_tarihi: string | null; odeme_yetkisi: boolean }
 interface Ana { yetkili: Yetkili | null; kurumYetkilisi?: boolean; onaylar: (OnayKart & { ony_kod?: string })[]; dosyalar: Kart[]; talepler: Kart[] }
-interface OnayEkran { baslik: string; metin: string; dugme: string; kutular: { ad: string; zorunlu?: boolean }[]; formTuru: string | null; durum: string; epostaKodu: boolean; telefonSonu: string | null; kodKanali?: string | null; dosyaNo: string | null; onyKod: string; dil?: string; secenekler?: { kimlik: string; ad: string }[] | null; /** U2-006 (K37) */ belgeler?: { ad: string; hazir: boolean }[] }
+interface OnayEkran { baslik: string; metin: string; dugme: string; kutular: { ad: string; zorunlu?: boolean }[]; formTuru: string | null; durum: string; epostaKodu: boolean; telefonSonu: string | null; kodKanali?: string | null; dosyaNo: string | null; onyKod: string; dil?: string; secenekler?: { kimlik: string; ad: string }[] | null; /** U2-006 (K37), Y-01 (K38) */ belgeler?: { ad: string; hazir: boolean; hazirlaniyor?: boolean }[] }
 
 /** S2-004 (K27): belge adında iç kod ve dosya no gösterilmez (ör. "… LGM-2026-12-0166-YO02", "FR-ONR-001-01"); dosya no ayrı sütunda yat adıyla yazılır. */
 export const belgeAdi = (ad: string) => ad.replace(/\s*\bLGM-\d{4}-\d{2}-\d{3,}(?:-[A-Z0-9]+)*/g, '').replace(/\s*\b[A-Z]{2,}(?:-[A-Z]{2,})+-\d{2,}(?:-\d{2,})*\b/g, '').replace(/\s*[—–-]\s*$/, '').trim() || ad;
@@ -341,7 +341,9 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
   const [bey, setBey] = useState<MulkiyetBeyani>(BOS_BEYAN); // YG-476, YG-103; SDL-K7: alanlar ortak bileşende
   useEffect(() => { void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch((e) => setHata(e.message)); }, [belirtec]);
   // U2-006 (K37): onaya sunulan belge henüz hazır değilse onay düğmesi bekler; ekran 5 saniyede bir sorar, belge hazır olunca düğme açılır ve Görüntüle bağlantısı gelir.
-  const hazirlanan = (t?.belgeler ?? []).filter((x) => !x.hazir).map((x) => x.ad);
+  // Y-01 (K38): düğme yalnız belge gerçekten üretilirken bekler (sunucu ekran açılırken belgeyi üretir); üretilemeyen belge onayı kilitlemez, yalnız bağlantı yerine not görünür.
+  const hazirlanan = (t?.belgeler ?? []).filter((x) => !x.hazir && (x.hazirlaniyor ?? true)).map((x) => x.ad);
+  const acilamayan = (t?.belgeler ?? []).filter((x) => !x.hazir && x.hazirlaniyor === false).map((x) => x.ad);
   useEffect(() => { if (!hazirlanan.length || t?.durum !== 'Bekliyor') return undefined; const z = setInterval(() => void istek<OnayEkran>(`/onay/${belirtec}`).then((y) => setT((o) => (o ? { ...o, belgeler: y.belgeler } : y))).catch(() => {}), 5000); return () => clearInterval(z); }, [hazirlanan.join('|'), t?.durum, belirtec]); // eslint-disable-line react-hooks/exhaustive-deps
   const kodIste = async (kanal: string) => { setHata(''); setNot(''); try { await istek(`/onay/${belirtec}/kod`, { kanal }); setNot(kanal === 'E-posta' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t?.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`); } catch (x) { setHata((x as Error).message); void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch(() => {}); } };
   const karar = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, kutular: kutu, form: t?.formTuru === 'Teslim Kararı' ? { teslimKarar: tkr, cekince: cek } : t?.formTuru === 'Yetkili Malik Seçimi' ? { malik: secMalik } : t?.formTuru ? beyanGovdesi(bey) ?? { mulkiyet: '' } : undefined })); } catch (x) { setHata((x as Error).message); } };
@@ -357,7 +359,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
     <div className="ozet">
       <h2>{t.baslik}</h2>
       {t.dosyaNo && <Aciklama>{`Dosya No: ${ay(t.dosyaNo)}`}</Aciklama>}
-      <OnayMetni metin={t.metin} belirtec={belirtec} hazirlanan={hazirlanan} />{/* YG-1507 */}
+      <OnayMetni metin={t.metin} belirtec={belirtec} hazirlanan={hazirlanan} acilamayan={acilamayan} />{/* YG-1507 */}
       {t.formTuru === 'Teslim Kararı' && <>
         <label htmlFor="o-tk">Teslim Kararı</label><select id="o-tk" value={tkr} onChange={(e) => setTkr(e.target.value)}><option value="Kabul">Kabul</option><option value="Koşullu Kabul">Koşullu Kabul (çekinceli)</option></select>
         {tkr === 'Koşullu Kabul' && <><label htmlFor="o-c">Çekince</label><input id="o-c" value={cek} onChange={(e) => setCek(e.target.value)} /></>}
@@ -371,7 +373,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
       <button type="button" className="btn2 birincil" onClick={() => void kodIste('SMS')}>SMS Kodu Gönder</button>
       {t.epostaKodu && <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}
       <label htmlFor="o-k">Doğrulama Kodu</label><input id="o-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
-      {hazirlanan.length > 0 && <div className="not" role="status">{hazirlanan.join(' ve ')} hazırlanıyor; belge hazır olunca bu ekranda açılacak ve onayınızı verebileceksiniz. Lütfen birkaç saniye bekleyiniz.</div>}{/* U2-006 */}
+      {hazirlanan.length > 0 && <div className="not" role="status">{hazirlanan.join(' ve ')} hazırlanmaktadır; hazır olduğunda bu ekranda görüntüleyip onayınızı verebilirsiniz.</div>}{/* U2-006 */}
       <button className="btn" disabled={!tumKutu || kod.length !== 6 || hazirlanan.length > 0} onClick={() => void karar()}>{hazirlanan.length > 0 ? 'Belge Hazırlanıyor…' : t.dugme}</button>
       {teklifOnayi && <div className="kutu-grup">
         <Aciklama>Teklifi reddetmeniz kesin karardır; dosyanız kapanışa gider. Teklifte değişiklik istiyorsanız reddetmeden önce Dosya Sorumlunuzla görüşünüz.</Aciklama>
@@ -413,9 +415,9 @@ function AcilErisimKarti({ o, bitti }: { o: { kimlik: string; dosya_no: string |
 }
 
 /** K32 (U1-070): "Belge Adı <adres>" biçimindeki bağlantı, onay bağlantısıyla o belgenin PDF'ini açar (adres site kökü olsa da). */
-function OnayMetni({ metin, belirtec, hazirlanan = [] }: { metin: string; belirtec?: string; /** U2-006 */ hazirlanan?: string[] }) {
+function OnayMetni({ metin, belirtec, hazirlanan = [], acilamayan = [] }: { metin: string; belirtec?: string; /** U2-006 */ hazirlanan?: string[]; /** Y-01 (K38) */ acilamayan?: string[] }) {
   const BAS_B = /Onayınıza sunulan belgeler:|Documents submitted for your approval:/i; const BAS_H = /Bilmeniz gereken önemli hususlar:|Important points you should know:/i;
-  const baglanti = (s: string) => { const p = s.split(/(https?:\/\/\S+)/g); return p.map((x, i) => { if (!/^https?:\/\//.test(x)) return x; const ad = (p[i - 1] ?? '').split(/[;:]/).pop()!.trim(); const href = belirtec && ad ? `/api/onay/${belirtec}/belge?ad=${encodeURIComponent(ad)}` : x.replace(/[.,;)]+$/, ''); if (belirtec && hazirlanan.includes(ad)) return <span key={i} className="not">Hazırlanıyor…</span>; return <a key={i} href={href} target="_blank" rel="noopener noreferrer">Görüntüle</a>; }); };
+  const baglanti = (s: string) => { const p = s.split(/(https?:\/\/\S+)/g); return p.map((x, i) => { if (!/^https?:\/\//.test(x)) return x; const ad = (p[i - 1] ?? '').split(/[;:]/).pop()!.trim(); const href = belirtec && ad ? `/api/onay/${belirtec}/belge?ad=${encodeURIComponent(ad)}` : x.replace(/[.,;)]+$/, ''); if (belirtec && hazirlanan.includes(ad)) return <span key={i} className="not">Hazırlanıyor…</span>; if (belirtec && acilamayan.includes(ad)) return <span key={i} className="not">Şu anda görüntülenemiyor; dilerseniz Dosya Sorumlunuzdan rica edebilirsiniz.</span>; return <a key={i} href={href} target="_blank" rel="noopener noreferrer">Görüntüle</a>; }); };
   return <>{metin.split('\n').filter(Boolean).map((p, i) => {
     const b = BAS_B.exec(p); const h = BAS_H.exec(p);
     if (!b && !h) return <p key={i}>{baglanti(p)}</p>;

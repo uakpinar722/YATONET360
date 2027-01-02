@@ -113,9 +113,10 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum === 'Bekliyor' && new Date(t.son_gecerlilik) <= new Date()) await b.db.query(`UPDATE onay_talebi SET durum = 'Süresi Doldu' WHERE kimlik = $1 AND durum = 'Bekliyor'`, [t.kimlik]); // DNT-33: o anda verilen karar ezilmez
     // YG-467: ekranın (ön bilgilendirme formunun) ilk gösterildiği an kaydedilir.
     else if (t.durum === 'Bekliyor') await b.db.query(`UPDATE onay_talebi SET gosterim_zamani = now() WHERE kimlik = $1 AND gosterim_zamani IS NULL`, [t.kimlik]);
-    // U2-006 (K37): onaya sunulan belgelerin hazır olup olmadığı; hazır olmayan belge varken ekrandaki onay düğmesi "Belge hazırlanıyor" ile bekler ve belge hazır olunca açılır.
-    const belgeler = t.dosya_ref ? await Promise.all(Object.keys(ONAY_BELGELERI).filter((ad) => String(t.metin ?? '').includes(ad)).map(async (ad) => ({ ad,
-      hazir: Boolean((await b.db.query(`SELECT 1 FROM belge_uretim WHERE dosya_ref = $1 AND tur = $2 AND durum = 'Üretildi' LIMIT 1`, [t.dosya_ref, ONAY_BELGELERI[ad]])).rowCount) }))) : [];
+    // U2-006 (K37), Y-01 (K38): onaya sunulan belgelerin durumu. Belge onaydan önce üretilir (teslimde teslim başlarken); hazır değilse ekran açılırken eksik belge
+    // kuyruğa alınır ve hemen üretilir. Düğme yalnız belge gerçekten üretim sırasındayken ("hazirlaniyor") bekler; üretilemeyen belge (üç deneme sonunda Başarısız,
+    // Dosya Sorumlusuna kart düşer) onayı kilitlemez. Müşteriye süre sözü verilmez.
+    const belgeler = t.dosya_ref ? await onayBelgeleri(t, t.durum === 'Bekliyor' && gecerli(t), i.log) : [];
     return { ...ekran(t), durum: t.durum === 'Bekliyor' && !gecerli(t) ? 'Süresi Doldu' : t.durum, belgeler };
   });
 
@@ -124,12 +125,27 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
    * tarayıcıda açar. Yalnız onay metninde geçen belge türleri; onay geçerli değilse belge açılmaz.
    */
   const ONAY_BELGELERI: Record<string, string> = { 'Teslim Tutanağı': 'Teslim Tutanağı', 'Garanti Bilgisi': 'Garanti Belgesi', 'Garanti Belgesi': 'Garanti Belgesi', 'Fiyat Teklifi': 'Fiyat Teklifi', 'Ön Bilgilendirme Formu': 'Ön Bilgilendirme Formu' };
+  /** Y-01 (K38): onay metninde geçen belgelerin durumu; uretilebilir ise eksik teslim belgesi kuyruğa alınır ve bu dosyanın bekleyen onay belgeleri hemen üretilir. */
+  async function onayBelgeleri(t: Record<string, any>, uretilebilir: boolean, log: { warn: (o: object, m: string) => void }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const adlar = Object.keys(ONAY_BELGELERI).filter((ad) => String(t.metin ?? '').includes(ad)); if (!adlar.length) return [];
+    const turler = [...new Set(adlar.map((ad) => ONAY_BELGELERI[ad]!))];
+    const oku = async () => new Map((await b.db.query(`SELECT tur, bool_or(durum = 'Üretildi') hazir, bool_or(durum = 'Bekliyor') bekliyor FROM belge_uretim WHERE dosya_ref = $1 AND tur = ANY($2::text[]) GROUP BY tur`, [t.dosya_ref, turler])).rows.map((r) => [r.tur as string, r as { hazir: boolean; bekliyor: boolean }]));
+    let d = await oku();
+    if (uretilebilir && turler.some((x) => !d.get(x)?.hazir)) {
+      try {
+        if (t.ony_kod === 'ONY-27') await (await import('./ticari.js')).teslimBelgeleriniHazirla(b.db, t.dosya_ref);
+        await (await import('./belge_uret.js')).belgeKuyruguIsle(b, 4, { dosya: t.dosya_ref, turler });
+      } catch (e) { log.warn({ hata: (e as Error).message }, 'Onay belgesi hemen üretilemedi; zamanlanmış iş yeniden dener'); }
+      d = await oku();
+    }
+    return adlar.map((ad) => { const x = d.get(ONAY_BELGELERI[ad]!); return { ad, hazir: Boolean(x?.hazir), hazirlaniyor: !x?.hazir && Boolean(x?.bekliyor) }; });
+  }
   s.get('/onay/:belirtec/belge', async (i, y) => {
     const t = await bul(b.db, (i.params as { belirtec: string }).belirtec); const ad = String((i.query as { ad?: string }).ad ?? '');
     const tur = ONAY_BELGELERI[ad];
     if (!t || !t.dosya_ref || !tur || !String(t.metin ?? '').includes(ad)) return y.code(404).send({ hata: 'Belge bulunamadı; Dosya Sorumlunuzla iletişime geçmenizi rica ederiz.' });
     const s0 = (await b.db.query(`SELECT v.dosya_adi, v.depo_anahtari FROM belge_uretim u JOIN belge_surum v ON v.kimlik = u.surum_ref WHERE u.dosya_ref = $1 AND u.tur = $2 AND u.durum = 'Üretildi' ORDER BY u.olusturma_zamani DESC LIMIT 1`, [t.dosya_ref, tur])).rows[0];
-    if (!s0) return y.code(404).send({ hata: 'Belge hazırlanıyor; birkaç dakika sonra yeniden açmanızı rica ederiz.' });
+    if (!s0) return y.code(404).send({ hata: 'Belge henüz hazır değildir; hazır olduğunda onay ekranınızda görüntüleyebilirsiniz. Dilerseniz Dosya Sorumlunuzdan destek rica edebilirsiniz.' }); // Y-01 (K38): süre sözü verilmez
     const { Depo } = await import('./depo.js'); const depo = b.depo ?? new Depo();
     await izYaz(b.db, { eylem: 'Onay Belgesi Görüntülendi', nesneTuru: 'Onay Talebi', nesneKimligi: t.kimlik, yeni: { tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return y.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${encodeURIComponent(s0.dosya_adi)}"`).header('x-content-type-options', 'nosniff').send(depo.bagla(s0.depo_anahtari));
@@ -198,6 +214,8 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       if (karar === 'Onaylandı') for (const k of t.kutular as { ad: string; zorunlu?: boolean }[]) if (k.zorunlu && !kutular[k.ad]) return dur(400, `Lütfen işaretleyiniz: ${k.ad}`);
       if (t.form_turu && karar === 'Onaylandı') { const h = await FORM.get(t.form_turu)?.(c, t, g.form); if (h) return dur(400, h); }
       const zaman = new Date(); const kod = onayKodu();
+      // Y-01 (K38): talepte belge sürümü yoksa (ör. teslim tutanağı onaydan önce üretildi) onay, yat sahibinin ekranda gördüğü belgenin son üretilen sürümüne bağlanır (YG-1507).
+      if (!t.belge_surum_ref && t.dosya_ref && ONAY_BELGELERI[t.belge_adi]) t.belge_surum_ref = (await c.query(`SELECT surum_ref FROM belge_uretim WHERE dosya_ref = $1 AND tur = $2 AND durum = 'Üretildi' ORDER BY olusturma_zamani DESC LIMIT 1`, [t.dosya_ref, ONAY_BELGELERI[t.belge_adi]])).rows[0]?.surum_ref ?? null;
       await c.query(`UPDATE onay_talebi SET durum = $2, karar_zamani = $3, kod_ozeti = NULL WHERE kimlik = $1`, [t.kimlik, karar, zaman]);
       const kayit = (await c.query(
         `INSERT INTO yatonet_onay_kaydi (onay_talebi_ref, karar, onaylanan_belge_surum_ref, metin_ozeti, kutu_cevaplari, form_verisi, onaylayan_ad, onaylayan_taraf_ref, onaylayan_kullanici_ref, kanal, onay_kodu, adres, onay_zamani) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`,

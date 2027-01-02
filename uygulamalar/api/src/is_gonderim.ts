@@ -177,7 +177,7 @@ export function takipYolu(s: FastifyInstance, b: Baglam) {
         (k.hedef_kisi = $1) bende, f.ticari_unvan firma, f.is_emri_no,
         greatest(0, floor(extract(epoch FROM now() - coalesce(k.bekleme, f.zaman, d.guncelleme_zamani)) / 86400))::int gun
       FROM d
-      LEFT JOIN LATERAL (SELECT k.baslik, coalesce(k.kademe_zamani, k.olusturma_zamani) bekleme,
+      LEFT JOIN LATERAL (SELECT k.baslik, k.tur /* Y-02 (K38): rol sırası kartın türüne bakar; sütun seçilmediği için sorgu 500 veriyordu */, coalesce(k.kademe_zamani, k.olusturma_zamani) bekleme,
           CASE WHEN k.kategori = 'onay' AND cardinality(k.zincir) > 0 THEN k.zincir[k.kademe + 1] ELSE k.sahip_rol_ref END hedef_rol,
           CASE WHEN k.kategori <> 'onay' OR k.kademe = 0 THEN k.sahip_kullanici_ref END hedef_kisi
         FROM is_karti k WHERE k.durum = 'Bekliyor' AND NOT coalesce(k.bugun_disi, false)

@@ -21,6 +21,10 @@ const KISI: Record<string, string> = { gmy: 'gmy', tod: 'tod', tid: 'bimuduru', 
 const KISILER = Object.keys(KISI);
 const SIGORTA = 'E2E Sigorta 994287'; const FIRMA = 'E2E Firma 994287'; const TEDARIKCI = 'E2E Tedarikçi 994287';
 const DENEME_KODU = 'DNT21-DENEME-KODU';
+/** Y-01 (K38): K38_TESLIM=onaysiz ile aynı zincir teslim onayı yerine Dosya Sorumlusunun onaysız teslim istisnasıyla (YG-1435) yürür (k38_teslim_onaysiz_e2e.test.ts). */
+const ONAYSIZ = ['onaysiz', 'onarim'].includes(process.env.K38_TESLIM ?? '');
+/** Y-01 (K38): K38_TESLIM=onarim, K37 ile takılı kalan demo dosyalarının durumunu kurar (teslim belgesi kuyrukta yok; onaysız teslim akışı ilerletmemiş) ve zamanlanmış onarımın düzelttiğini sınar. */
+const ONARIM = process.env.K38_TESLIM === 'onarim';
 const SIGORTA_EP = 'hasar@e2e-sigorta-994287.com.tr'; // K32 (U1-048): E2E Sigorta şirket listesinde kurumsal adresiyle kayıtlı değil; Dosyayı Aç formu adresi bir kez ister (kayıtlı olsaydı boş bırakılırdı)
 
 /**
@@ -98,6 +102,9 @@ const portalOnay = async (adim: number, ony: string, ad: string, ek: Record<stri
   const t = l.find((x) => x.ony_kod === ony && x.dosya_no === S.dosyaNo);
   if (!beklenen(adim, Boolean(t), `${ad}: yat sahibinin Onayınızı Bekleyenler listesinde ${ony} yok`)) return false;
   const bel = ok(await o.ist('POST', `/api/portal/onay/${t!.kimlik}/ac`, c), ad).belirtec as string;
+  // Y-01 (K38): onaya sunulan belgeler onay ekranı açıldığında hazırdır (düğme beklemede kalmaz); teslimde tutanak ve garanti belgesi onaydan önce üretilir.
+  const eb = ((await o.ist('GET', `/api/onay/${bel}`)).json().belgeler ?? []) as { ad: string; hazir: boolean; hazirlaniyor?: boolean }[];
+  beklenen(adim, eb.every((x) => x.hazir) && (ony !== 'ONY-27' || eb.some((x) => x.ad === 'Teslim Tutanağı')), `${ad}: onay ekranında belge hazır değil (${JSON.stringify(eb)})`);
   await o.sup.query(`UPDATE onay_talebi SET kod_gonderim = NULL WHERE kimlik = $1`, [t!.kimlik]); // bir dakika bekleme kuralı (kod tekrar isteği) bu senaryoda sınanmaz
   const kd = await o.ist('POST', `/api/onay/${bel}/kod`, undefined, { kanal: 'E-posta' });
   if (!beklenen(adim, kd.statusCode === 200, `${ad}: Kodu E-postayla Gönder çalışmadı (${kd.statusCode} ${kd.body.slice(0, 160)})`)) return false;
@@ -140,7 +147,7 @@ const lgmAcik = async (adim: number, ad: string, beklenenTurler: string[]) => {
 
 beforeAll(async () => {
   process.env.DENEME_GIRIS_KODU = DENEME_KODU;
-  o = await ortamKur('yatonet360_test_hasar_kilavuzu', KADRO);
+  o = await ortamKur(ONAYSIZ ? `yatonet360_test_hasar_kilavuzu_${process.env.K38_TESLIM}` : 'yatonet360_test_hasar_kilavuzu', KADRO);
   { const ham = o.ist; o.ist = async (m, url, c, govde) => { if (say && m !== 'GET' && c && LGM_OTURUM.has(c) && !aktifEylem) DISI.push(`${m} ${url}`); return ham(m, url, c, govde); }; }
   K.gmy = o.K.gmy!; K.tod = o.K.tod!; K.hud = o.K.hud!;
   for (const [k, e] of [['tid', 'bimuduru'], ['spd', 'strateji'], ['ceo', 'ceo']] as const) K[k] = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [`${e}@deneme.yatonet.local`])).rows[0].kimlik;
@@ -341,9 +348,39 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     // H15 kendiliğinden (SDL-K15): süre değerlendirmesi, alıcı doğrulama ve Teslime Hazır program tarafından; teslim tutanağı yat sahibine gider.
     const teslim = async () => (await o.sup.query(`SELECT durum FROM teslim_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0]?.durum as string | undefined;
     beklenen(15, (await teslim()) === 'Onay Bekliyor' && !(await kartAl('Teslimi Başlat', S.dosya)), `SDL-K15: teslim kendiliğinden başlamadı (teslim kaydı ${await teslim()})`);
-    // H16. Yat sahibi teslimi e-posta koduyla onaylar → Teslim Edildi.
-    await portalOnay(16, 'ONY-27', 'Teslim Tutanağı', { form: { teslimKarar: 'Kabul' } });
-    beklenen(16, (await teslim()) === 'Teslim Edildi', `teslim kaydı ${await teslim()} (kılavuz: Teslim Edildi)`);
+    // Y-01 (K38): tutanak ve garanti belgesi onaydan önce kuyruğa girer (onay bekleyen sürüm).
+    const tk = (await o.sup.query(`SELECT kimlik FROM teslim_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0]?.kimlik as string;
+    beklenen(15, (await o.sup.query(`SELECT count(*)::int n FROM belge_uretim WHERE nesne = $1 AND tur IN ('Teslim Tutanağı', 'Garanti Belgesi')`, [tk])).rows[0].n === 2, 'Y-01: teslim belgeleri onaydan önce kuyruğa girmedi');
+    if (ONARIM) {
+      // (1) K37 dönemindeki durum: onay bekleyen teslimin belgesi kuyruğa hiç girmemiş. Zamanlanmış onarım belgeleri kuyruğa alır.
+      await o.sup.query(`UPDATE belge_uretim SET nesne = nesne || ':k37', durum = 'Başarısız' WHERE nesne = $1`, [tk]);
+      const { teslimOnayOnarimi } = await import('../src/teslim_ek.js');
+      await teslimOnayOnarimi(o.db);
+      beklenen(15, (await o.sup.query(`SELECT count(*)::int n FROM belge_uretim WHERE nesne = $1 AND durum = 'Bekliyor'`, [tk])).rows[0].n === 2, 'Y-01 onarım: takılı teslimin belgeleri kuyruğa alınmadı');
+      // (2) K37'nin onaysız teslim kaydı (yalnız teslim kaydı değişmiş; onay açık, belge ve kapanış yok). Zamanlanmış onarım akışı ilerletir.
+      say = false; ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslim-hatirlat`, await gir('gmy')), 'tutanak hatırlat'); say = true;
+      await o.sup.query(`UPDATE teslim_kaydi SET durum = 'Teslim Edildi - Onay Verilmedi', teslim_alan = 'Deneme Yat Sahibi', alici_turu = 'Yat Sahibi', teslim_zamani = now() WHERE kimlik = $1`, [tk]);
+      await o.sup.query(`UPDATE belge_uretim SET nesne = nesne || ':k37b', durum = 'Başarısız' WHERE nesne = $1`, [tk]);
+      await teslimOnayOnarimi(o.db);
+      beklenen(16, (await o.sup.query(`SELECT count(*)::int n FROM belge_uretim WHERE nesne = $1`, [tk])).rows[0].n === 2, 'Y-01 onarım: onaysız teslimin belgeleri üretilmedi');
+      beklenen(16, !(await o.sup.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' AND durum = 'Bekliyor'`, [S.dosya])).rowCount, 'Y-01 onarım: yat sahibinin teslim onayı açık kaldı');
+      await teslimOnayOnarimi(o.db); // ikinci çağrı bir şey yapmaz
+    } else if (ONAYSIZ) {
+      // Y-01 (K38) istisna yolu: yat sahibi onay vermez; Dosya Sorumlusu (GMY) tek hatırlatmadan sonra onaysız teslimi kaydeder. Olağan akışın eylemi değildir (sayım dışı).
+      say = false; const g = await gir('gmy');
+      ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslim-hatirlat`, g), 'tutanak hatırlat');
+      ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslim-onaysiz`, g, { aliciTuru: 'Yat Sahibi', alici: 'Deneme Yat Sahibi', belge: await o.belge(S.dosya!, 'gmy', 'Teslim fotoğrafı', 'jpg') }), 'onaysız teslim');
+      say = true;
+      beklenen(16, (await teslim()) === 'Teslim Edildi - Onay Verilmedi', `teslim kaydı ${await teslim()} (beklenen: Teslim Edildi - Onay Verilmedi)`);
+      beklenen(16, !(await o.sup.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' AND durum = 'Bekliyor'`, [S.dosya])).rowCount, 'Y-01: onaysız teslimden sonra yat sahibinin teslim onayı açık kaldı');
+    } else {
+      // H16. Yat sahibi teslimi e-posta koduyla onaylar → Teslim Edildi.
+      await portalOnay(16, 'ONY-27', 'Teslim Tutanağı', { form: { teslimKarar: 'Kabul' } });
+      beklenen(16, (await teslim()) === 'Teslim Edildi', `teslim kaydı ${await teslim()} (kılavuz: Teslim Edildi)`);
+      // Y-01 (K38): onay, ekranda görülen tutanak sürümüne bağlanır; onaylı sürüm için tutanak yeniden kuyruğa girer.
+      beklenen(16, Boolean((await o.sup.query(`SELECT 1 FROM yatonet_onay_kaydi r JOIN onay_talebi t ON t.kimlik = r.onay_talebi_ref WHERE t.dosya_ref = $1 AND t.ony_kod = 'ONY-27' AND r.onaylanan_belge_surum_ref IS NOT NULL`, [S.dosya])).rowCount), 'Y-01: teslim onayı belge sürümüne bağlanmadı');
+      beklenen(16, (await o.sup.query(`SELECT durum FROM belge_uretim WHERE nesne = $1 AND tur = 'Teslim Tutanağı'`, [tk])).rows[0]?.durum === 'Bekliyor', 'Y-01: onaylı tutanak sürümü kuyruğa girmedi');
+    }
     // H17 kendiliğinden (SDL-K15, SDL-K6): kontroller yeşil; Kapanış Özeti program tarafından onaysız işlenir → Teknik Kapalı; kapanış e-postası sigortaya kendiliğinden.
     const ko = (await o.sup.query(`SELECT kimlik, durum, tek_onay FROM kapanis_kontrolu WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0];
     beklenen(17, ko?.tek_onay === true && ko.durum === 'Onaylandı', `SDL-K15: Kapanış Özeti kendiliğinden hazırlanmadı (${JSON.stringify(ko)}; görev: ${(await kartAl('Kapanış Eksiği', S.dosya) as unknown as { ozet?: string } | undefined)?.ozet ?? '—'})`);

@@ -92,14 +92,15 @@ export const KAPANIS_EKSIGI = 'Kapanış Eksiği';
  * SDL-K15 (CEO 31.12.2026): yat sahibi teslimi onaylayınca çalışır (açık işlem içinde). Kapanış kontrolleri yeşilse Kapanış Özeti program tarafından hazırlanır ve
  * onaysız işlenir (SDL-K6): kapanma nedeni Tamamlandı, üçüncü taraf bilgisi "Üçüncü Taraf Bilgisi Yok" (kapanış kaydında yazar).
  * Bir kontrol eksikse Dosya Sorumlusuna tek "Kapanış Eksiği" görevi düşer; eksik giderilince Kapanış Özeti ekranından Dosyayı Kapat denir.
+ * Y-01 (K38): teslim onaysız (istisna), ıslak imzalı tutanakla ya da kurumsal e-postayla kaydedildiğinde de aynı yol çalışır; giris görev metninin başıdır.
  */
-export async function kapanisKendiliginden(c: PoolClient, dosya: string): Promise<'Kapandı' | 'Görev' | null> {
+export async function kapanisKendiliginden(c: PoolClient, dosya: string, giris = 'Yat sahibi teslimi onayladı'): Promise<'Kapandı' | 'Görev' | null> {
   const d = (await c.query(`SELECT kimlik, dosya_no, statu, oncelik, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d || d.statu !== 'Aktif' || !d.dosya_sorumlusu_ref) return null;
   if ((await c.query(`SELECT 1 FROM is_karti k JOIN kapanis_kontrolu x ON x.kimlik::text = k.nesne_kimligi WHERE k.tur = $2 AND k.durum = 'Bekliyor' AND x.dosya_ref = $1 LIMIT 1`, [dosya, KART])).rowCount) return null;
   const eksik = await kapanisKontrolEksikleri(c, dosya);
   if (eksik.length) {
-    const ozet = `Yat sahibi teslimi onayladı; dosyanın kendiliğinden kapanması için eksik: ${eksik.join(', ')}. Eksiği giderip Kapanış Özeti ekranından Dosyayı Kapat deyiniz.`.slice(0, 500);
+    const ozet = `${giris}; dosyanın kendiliğinden kapanması için eksik: ${eksik.join(', ')}. Eksiği giderip Kapanış Özeti ekranından Dosyayı Kapat deyiniz.`.slice(0, 500);
     if (!(await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' LIMIT 1`, [KAPANIS_EKSIGI, dosya])).rowCount)
       await kartAc(c, { tur: KAPANIS_EKSIGI, kategori: 'gorev', baslik: `${d.dosya_no} · Kapanış İçin Eksik`, ozet, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
     return 'Görev';

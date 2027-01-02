@@ -9,7 +9,7 @@ import { beklemedeIsle, sureIsle } from './dosya.js';
 import { acilIsle } from './acil.js';
 import { geciciIthalatHatirlat, musaitlikHatirlat, nobetCagriIsle } from './acil_ek.js';
 import { mutabakatIsle } from './onay_ek.js';
-import { teslimIsle } from './teslim_ek.js';
+import { teslimIsle, teslimOnayOnarimi } from './teslim_ek.js';
 import { geciciOnarimIsle, kapsamaRaporIsle, sicilBelgeSureIsle } from './firma_ek.js';
 import { kurtarmaOnayHatirlat } from './kurtarma_hatir.js';
 import { firmaRaporSureIsle } from './firma_rapor_sure.js';
@@ -146,7 +146,7 @@ zamanla('Beklemedeki Dosyalar', 'beklemedeki dosya ve belge süresi görevleri',
 zamanla('Teklif ve Sözleşme Süreleri', 'teklif geçerlilik ve sözleşme süre uyarıları', 3_600_000, () => [teklifSureIsle(db), sozlesmeSureIsle(db)]); // YG-147
 tcmbKurIsle(db).catch((h) => s.log.error(h.message)); zamanla('Kur ve Ödeme Takvimi', 'TCMB kuru, ödeme takvimi uyarıları, haftalık şikâyet raporu, saha sorumlusu ihtiyacı ve açık konu gecikmesi', 3_600_000, () => [tcmbKurIsle(db), odemeTakvimiUyariIsle(db), sikayetHaftalikIsle(db), sahaSorumlusuIhtiyacIsle(db), acikKonuGecikmeIsle(db)]); // YG-1356: TCMB günlük kur; YG-918 ödeme takvimi uyarısı
 zamanla('Alacak, Kalite ve Tedarik Süreleri', 'alacak adımları, kalite ve tedarik süre uyarıları', 3_600_000, () => [alacakIsle(db), kaliteSureIsle(db), tedarikSureIsle(db)]);
-zamanla('Onay ve Görev Süreleri', 'onay ve görev süre uyarıları, belge üretim kuyruğu ve karantina', 60_000, () => [onaySureIsle(db), gorevSureIsle(db), izlemeOzetiGonder(db), markaModelTopluOnayIsle(db) /* SDL-M6 */, ynt3BosKartlariKapat(db) /* YNT-3: kutu işaretlenmemiş dosyada kalan Hazırla görevi kapanır */, belgeKuyruguIsle(baglam), karantinaIsle(baglam)]);
+zamanla('Onay ve Görev Süreleri', 'onay ve görev süre uyarıları, belge üretim kuyruğu ve karantina', 60_000, () => [onaySureIsle(db), gorevSureIsle(db), izlemeOzetiGonder(db), markaModelTopluOnayIsle(db) /* SDL-M6 */, ynt3BosKartlariKapat(db) /* YNT-3: kutu işaretlenmemiş dosyada kalan Hazırla görevi kapanır */, teslimOnayOnarimi(db) /* Y-01 (K38): teslim onayında takılı kalan dosyalar */, belgeKuyruguIsle(baglam), karantinaIsle(baglam)]);
 zamanla('Numara Güncelliği', 'dosya tarafı telefon doğrulamasının 12 aylık güncellik süresi', 24 * 3_600_000, () => [import('./numara_dogrulama.js').then((m) => m.numaraGuncellikIsle(db))]); // YG-517
 zamanla('Kurumsal E-posta', 'kurumsal kutuların eşitlenmesi ve aktarılmamış e-posta uyarısı', 60_000, () => [import('./gelen_eposta.js').then((m) => m.epostaEsitle(db)), import('./gelen_eposta.js').then((m) => m.aktarilmamisEpostaUyar(db))]); // YG-1538, YG-568
 zamanla('WhatsApp Aktarım Süresi', 'dosyaya aktarılmamış WhatsApp iletisi uyarısı', 60_000, () => [import('./gelen_ileti.js').then((m) => m.aktarilmamisIletiUyar(db))]); // YG-012

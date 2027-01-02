@@ -1174,11 +1174,14 @@ function AtamaIslem({ dosya, dosyaNo, onerilen, onerilenKimlik }: { dosya: strin
 type TakipSatiri = { kimlik: string; dosyaNo: string; yat: string | null; asama: string | null; gun: number; isAdi: string | null; kimde: string | null };
 function TakiptekiDosyalarim() {
   const [l, setL] = useState<TakipSatiri[] | null>(null);
-  useEffect(() => { void istek<{ dosyalar: TakipSatiri[] }>('/is/takip').then((r) => setL(r.dosyalar)).catch(() => setL([])); }, []);
+  const [hata, setHata] = useState(''); // Y-02 (K38): liste yüklenemezse bölüm sessizce kaybolmaz; kısa uyarı ve Yeniden Dene görünür
+  const yukle = () => { setHata(''); void istek<{ dosyalar: TakipSatiri[] }>('/is/takip').then((r) => setL(r.dosyalar)).catch((e: Error) => { setL(null); setHata(e.message || 'Liste yüklenemedi.'); }); };
+  useEffect(yukle, []);
+  if (hata) return <DurumSatiri tur="dikkat" bas="Takipteki Dosyalarım yüklenemedi">{hata} <button type="button" className="btn2 kucuk birincil cerceve" onClick={yukle}>Yeniden Dene</button></DurumSatiri>;
   if (!l || !l.length) return null;
   return <KapaliBolum b="Takipteki Dosyalarım" id="bugun-takip" sayi={`${l.length} Dosya`}>
     <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">Aşama</th><th>İş Kimde</th><th className="sut-dar">Bekliyor</th><th className="sut-dar" data-sirasiz><span className="gizli">Aç</span></th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><DosyaNo no={x.dosyaNo} yat={x.yat} kalin />{x.isAdi && <div className="not">{noBolme(kartBaslik(x.isAdi).replace(/^LGM-d{4}-d{2}-d{4} · /, ''))}</div>}</td>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><DosyaNo no={x.dosyaNo} yat={x.yat} kalin />{x.isAdi && <div className="not">{noBolme(kartBaslik(x.isAdi).replace(/^LGM-\d{4}-\d{2}-\d{4} · /, '') /* K38: ters bölüler eksikti, dosya no başlıktan düşmüyordu */)}</div>}</td>
         <td data-ad="Aşama" className="sut-dar">{x.asama ? <em className="rozet gri">{x.asama}</em> : '—'}</td>
         <td data-ad="İş Kimde">{x.kimde ?? 'Bekleyen iş yok'}</td>
         <td data-ad="Bekliyor" className="sut-dar">{x.gun === 0 ? 'Bugün' : `${x.gun} Gün`}</td>
